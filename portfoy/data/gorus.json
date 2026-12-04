@@ -1,56 +1,56 @@
 {
- "guncelleme": "2026-12-04T09:11:07.068Z",
+ "guncelleme": "2026-12-04T10:05:54.370Z",
  "varliklar": {
   "USDTRY": {
-   "rsi": 78.2,
+   "rsi": 78.1,
    "teknik": 0.51,
-   "fiyat": 50.9965
+   "fiyat": 50.99111
   },
   "EURTRY": {
-   "rsi": 40.5,
-   "teknik": -0.25,
-   "fiyat": 55.14137
+   "rsi": 40.3,
+   "teknik": -0.205,
+   "fiyat": 55.13191
   },
   "GOLD": {
-   "rsi": 39.8,
+   "rsi": 39.7,
    "teknik": -0.347,
-   "fiyat": 3638.311
+   "fiyat": 3636.26
   },
   "N225": {
    "rsi": 47.5,
    "teknik": -0.25,
    "fiyat": 59944.51,
    "icerik": {
-    "al": 0.687,
-    "tut": 0.278,
+    "al": 0.688,
+    "tut": 0.277,
     "sat": 0.035,
-    "hedef": 0.293,
+    "hedef": 0.3,
     "hisse": 225,
     "gorus": 2569,
     "kapsam": 1,
     "kaynak": "Nikkei 225 üyeleri (piyasa değeri ağırlıklı)",
-    "hedefFiyat": 77508.25
+    "hedefFiyat": 77927.86
    }
   },
   "SILVER": {
-   "rsi": 39.1,
+   "rsi": 38.9,
    "teknik": -0.438,
-   "fiyat": 43.3862
+   "fiyat": 43.2641
   },
   "XU100": {
-   "rsi": 38.4,
+   "rsi": 38.7,
    "teknik": -0.376,
-   "fiyat": 10866.41,
+   "fiyat": 10884.56,
    "icerik": {
     "al": 0.705,
     "tut": 0.285,
     "sat": 0.01,
-    "hedef": 0.57,
+    "hedef": 0.568,
     "hisse": 60,
     "gorus": 262,
-    "kapsam": 0.913,
+    "kapsam": 0.912,
     "kaynak": "BIST 100 üyeleri",
-    "hedefFiyat": 17060.26
+    "hedefFiyat": 17066.99
    }
   },
   "SPX": {
@@ -61,12 +61,12 @@
     "al": 0.704,
     "tut": 0.253,
     "sat": 0.043,
-    "hedef": 0.23,
+    "hedef": 0.231,
     "hisse": 501,
-    "gorus": 13403,
+    "gorus": 13404,
     "kapsam": 1,
     "kaynak": "S&P 500 üyeleri",
-    "hedefFiyat": 9109.36
+    "hedefFiyat": 9116.76
    }
   },
   "NDX": {
@@ -125,11 +125,11 @@
    "fiyat": 102.25,
    "icerik": {
     "al": 0.781,
-    "tut": 0.189,
-    "sat": 0.03,
+    "tut": 0.188,
+    "sat": 0.031,
     "hedef": 0.34,
     "hisse": 39,
-    "gorus": 1395,
+    "gorus": 1396,
     "kapsam": 0.935,
     "kaynak": "ABD'nin en büyük 40 yazılım şirketi (IGV'ye yakın)",
     "hedefFiyat": 137.02
@@ -189,8 +189,8 @@
    "fiyat": 110.74,
    "icerik": {
     "al": 0.621,
-    "tut": 0.347,
-    "sat": 0.032,
+    "tut": 0.345,
+    "sat": 0.034,
     "hedef": 0.011,
     "hisse": 8,
     "gorus": 369,
@@ -205,8 +205,8 @@
    "fiyat": 226.84,
    "icerik": {
     "al": 0.609,
-    "tut": 0.346,
-    "sat": 0.046,
+    "tut": 0.341,
+    "sat": 0.05,
     "hedef": 0.085,
     "hisse": 8,
     "gorus": 252,
@@ -216,30 +216,30 @@
    }
   },
   "DAX": {
-   "rsi": 51.9,
-   "teknik": 0.358,
-   "fiyat": 25773.57,
+   "rsi": 52.8,
+   "teknik": 0.491,
+   "fiyat": 25838.48,
    "icerik": {
-    "al": 0.594,
-    "tut": 0.3,
-    "sat": 0.106,
-    "hedef": 0.181,
+    "al": 0.596,
+    "tut": 0.299,
+    "sat": 0.105,
+    "hedef": 0.18,
     "hisse": 40,
     "gorus": 884,
     "kapsam": 1,
     "kaynak": "DAX üyeleri",
-    "hedefFiyat": 30438.59
+    "hedefFiyat": 30489.41
    }
   },
   "BTCUSD": {
-   "rsi": 16.2,
+   "rsi": 15.9,
    "teknik": -0.603,
-   "fiyat": 50810.16
+   "fiyat": 50444.53
   },
   "XRPUSD": {
-   "rsi": 22.7,
+   "rsi": 22,
    "teknik": -0.512,
-   "fiyat": 0.82201
+   "fiyat": 0.81248
   }
  }
 }
