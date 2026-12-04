@@ -1,20 +1,20 @@
 {
- "guncelleme": "2026-12-04T10:55:53.839Z",
+ "guncelleme": "2026-12-04T13:05:48.867Z",
  "varliklar": {
   "USDTRY": {
-   "rsi": 77.5,
-   "teknik": 0.555,
-   "fiyat": 50.9575
+   "rsi": 78.2,
+   "teknik": 0.51,
+   "fiyat": 50.9965
   },
   "EURTRY": {
    "rsi": 39.6,
    "teknik": -0.205,
-   "fiyat": 55.09637
+   "fiyat": 55.10047
   },
   "GOLD": {
-   "rsi": 40.1,
+   "rsi": 39.9,
    "teknik": -0.347,
-   "fiyat": 3645.42
+   "fiyat": 3640.68
   },
   "N225": {
    "rsi": 47.5,
@@ -24,33 +24,33 @@
     "al": 0.688,
     "tut": 0.277,
     "sat": 0.035,
-    "hedef": 0.3,
+    "hedef": 0.299,
     "hisse": 225,
-    "gorus": 2569,
+    "gorus": 2572,
     "kapsam": 1,
     "kaynak": "Nikkei 225 üyeleri (piyasa değeri ağırlıklı)",
-    "hedefFiyat": 77927.86
+    "hedefFiyat": 77867.92
    }
   },
   "SILVER": {
-   "rsi": 39.2,
+   "rsi": 39.6,
    "teknik": -0.438,
-   "fiyat": 43.4426
+   "fiyat": 43.6404
   },
   "XU100": {
-   "rsi": 38.9,
+   "rsi": 39.4,
    "teknik": -0.376,
-   "fiyat": 10892.11,
+   "fiyat": 10906.76,
    "icerik": {
     "al": 0.705,
     "tut": 0.285,
     "sat": 0.01,
-    "hedef": 0.566,
+    "hedef": 0.564,
     "hisse": 60,
     "gorus": 262,
     "kapsam": 0.912,
     "kaynak": "BIST 100 üyeleri",
-    "hedefFiyat": 17057.04
+    "hedefFiyat": 17058.17
    }
   },
   "SPX": {
@@ -189,8 +189,8 @@
    "fiyat": 110.74,
    "icerik": {
     "al": 0.621,
-    "tut": 0.345,
-    "sat": 0.034,
+    "tut": 0.339,
+    "sat": 0.04,
     "hedef": 0.011,
     "hisse": 8,
     "gorus": 369,
@@ -207,39 +207,39 @@
     "al": 0.609,
     "tut": 0.341,
     "sat": 0.05,
-    "hedef": 0.085,
+    "hedef": 0.086,
     "hisse": 8,
     "gorus": 252,
     "kapsam": 1,
     "kaynak": "ana biyoteknoloji hisseleri (eşit ağırlık, yaklaşık)",
-    "hedefFiyat": 246.12
+    "hedefFiyat": 246.35
    }
   },
   "DAX": {
-   "rsi": 53.3,
+   "rsi": 54.2,
    "teknik": 0.491,
-   "fiyat": 25869.46,
+   "fiyat": 25939.51,
    "icerik": {
-    "al": 0.596,
-    "tut": 0.299,
+    "al": 0.597,
+    "tut": 0.297,
     "sat": 0.105,
-    "hedef": 0.178,
+    "hedef": 0.175,
     "hisse": 40,
     "gorus": 884,
     "kapsam": 1,
     "kaynak": "DAX üyeleri",
-    "hedefFiyat": 30474.22
+    "hedefFiyat": 30478.92
    }
   },
   "BTCUSD": {
-   "rsi": 16.5,
-   "teknik": -0.603,
-   "fiyat": 51155.88
+   "rsi": 17.1,
+   "teknik": -0.512,
+   "fiyat": 51773.87
   },
   "XRPUSD": {
-   "rsi": 22,
+   "rsi": 22.8,
    "teknik": -0.512,
-   "fiyat": 0.81237
+   "fiyat": 0.82255
   }
  }
 }
