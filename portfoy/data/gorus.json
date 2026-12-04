@@ -1,20 +1,20 @@
 {
- "guncelleme": "2026-12-04T16:45:58.370Z",
+ "guncelleme": "2026-12-04T16:55:52.688Z",
  "varliklar": {
   "USDTRY": {
-   "rsi": 78.1,
-   "teknik": 0.51,
-   "fiyat": 50.99
+   "rsi": 78,
+   "teknik": 0.555,
+   "fiyat": 50.9844
   },
   "EURTRY": {
-   "rsi": 44.3,
+   "rsi": 45.1,
    "teknik": -0.133,
-   "fiyat": 55.27461
+   "fiyat": 55.30599
   },
   "GOLD": {
-   "rsi": 46.3,
-   "teknik": -0.205,
-   "fiyat": 3752.51
+   "rsi": 47.1,
+   "teknik": -0.133,
+   "fiyat": 3765.045
   },
   "N225": {
    "rsi": 47.5,
@@ -33,9 +33,9 @@
    }
   },
   "SILVER": {
-   "rsi": 44.8,
-   "teknik": -0.205,
-   "fiyat": 45.879
+   "rsi": 45.8,
+   "teknik": -0.133,
+   "fiyat": 46.191
   },
   "XU100": {
    "rsi": 39.9,
@@ -54,75 +54,75 @@
    }
   },
   "SPX": {
-   "rsi": 45.7,
+   "rsi": 45.6,
    "teknik": -0.445,
-   "fiyat": 7322.03,
+   "fiyat": 7320.62,
    "icerik": {
     "al": 0.701,
     "tut": 0.255,
     "sat": 0.044,
-    "hedef": 0.244,
+    "hedef": 0.243,
     "hisse": 501,
     "gorus": 13405,
     "kapsam": 1,
     "kaynak": "S&P 500 üyeleri",
-    "hedefFiyat": 9108.61
+    "hedefFiyat": 9099.53
    }
   },
   "NDX": {
-   "rsi": 46.1,
-   "teknik": -0.4,
-   "fiyat": 27034.78,
+   "rsi": 46.3,
+   "teknik": -0.333,
+   "fiyat": 27072.1463,
    "icerik": {
     "al": 0.773,
     "tut": 0.19,
     "sat": 0.037,
-    "hedef": 0.351,
+    "hedef": 0.349,
     "hisse": 98,
     "gorus": 3522,
     "kapsam": 1,
     "kaynak": "Nasdaq 100 üyeleri",
-    "hedefFiyat": 36523.99
+    "hedefFiyat": 36520.33
    }
   },
   "MSCIW": {
-   "rsi": 47.4,
-   "teknik": -0.333,
-   "fiyat": 199.07
+   "rsi": 47.7,
+   "teknik": -0.267,
+   "fiyat": 199.22
   },
   "K_SMH": {
    "rsi": 43.2,
    "teknik": -0.4,
-   "fiyat": 443.59,
+   "fiyat": 443.9803,
    "icerik": {
     "al": 0.824,
     "tut": 0.164,
     "sat": 0.012,
-    "hedef": 0.653,
+    "hedef": 0.649,
     "hisse": 27,
     "gorus": 872,
     "kapsam": 1,
     "kaynak": "SOX yarı iletken endeksi üyeleri (SMH'ye yakın)",
-    "hedefFiyat": 733.25
+    "hedefFiyat": 732.12
    }
   },
   "K_NVDA": {
-   "rsi": 34.4,
+   "rsi": 34.5,
    "teknik": -0.467,
-   "fiyat": 138.37,
+   "fiyat": 138.74,
    "analist": {
     "al": 57,
     "tut": 14,
     "sat": 2,
     "toplam": 73,
-    "hedef": 0.732,
+    "hedef": 0.727,
     "hedefFiyat": 239.630557
    }
   },
   "K_IGV": {
-   "rsi": 53.3,
+   "rsi": 53.4,
    "teknik": 0.267,
-   "fiyat": 101.75,
+   "fiyat": 101.76,
    "icerik": {
     "al": 0.78,
     "tut": 0.189,
@@ -132,13 +132,13 @@
     "gorus": 1396,
     "kapsam": 0.934,
     "kaynak": "ABD'nin en büyük 40 yazılım şirketi (IGV'ye yakın)",
-    "hedefFiyat": 137.77
+    "hedefFiyat": 137.78
    }
   },
   "K_DRAM": {
    "rsi": 49.8,
    "teknik": -0.213,
-   "fiyat": 42.425,
+   "fiyat": 42.45,
    "icerik": {
     "al": 0.929,
     "tut": 0.071,
@@ -148,61 +148,61 @@
     "gorus": 167,
     "kapsam": 1,
     "kaynak": "fonun ana hisseleri: Micron, Samsung, SK Hynix, Seagate (eşit ağırlık)",
-    "hedefFiyat": 91.98
+    "hedefFiyat": 92.03
    }
   },
   "K_NASA": {
-   "rsi": 49.3,
-   "teknik": -0.122,
-   "fiyat": 19.925,
+   "rsi": 49.6,
+   "teknik": -0.045,
+   "fiyat": 19.98,
    "icerik": {
     "al": 0.832,
     "tut": 0.135,
     "sat": 0.032,
-    "hedef": 0.788,
+    "hedef": 0.78,
     "hisse": 21,
     "gorus": 277,
     "kapsam": 0.544,
     "kaynak": "fonun günlük içerik listesi",
-    "hedefFiyat": 35.63
+    "hedefFiyat": 35.56
    }
   },
   "K_QQQM": {
-   "rsi": 46.1,
+   "rsi": 46.3,
    "teknik": -0.333,
-   "fiyat": 270.93,
+   "fiyat": 271.288,
    "icerik": {
     "al": 0.773,
     "tut": 0.19,
     "sat": 0.037,
-    "hedef": 0.351,
+    "hedef": 0.349,
     "hisse": 98,
     "gorus": 3522,
     "kapsam": 1,
     "kaynak": "Nasdaq 100 üyeleri",
-    "hedefFiyat": 366.03
+    "hedefFiyat": 365.97
    }
   },
   "K_CIBR": {
-   "rsi": 69.4,
-   "teknik": 0.421,
-   "fiyat": 110.87,
+   "rsi": 69.5,
+   "teknik": 0.467,
+   "fiyat": 110.985,
    "icerik": {
     "al": 0.624,
     "tut": 0.336,
     "sat": 0.04,
-    "hedef": 0.024,
+    "hedef": 0.023,
     "hisse": 8,
     "gorus": 369,
     "kapsam": 1,
     "kaynak": "ana siber güvenlik hisseleri (eşit ağırlık, yaklaşık)",
-    "hedefFiyat": 113.53
+    "hedefFiyat": 113.54
    }
   },
   "K_IBB": {
    "rsi": 66.1,
    "teknik": 0.603,
-   "fiyat": 229.365,
+   "fiyat": 229.33,
    "icerik": {
     "al": 0.612,
     "tut": 0.338,
@@ -212,13 +212,13 @@
     "gorus": 252,
     "kapsam": 1,
     "kaynak": "ana biyoteknoloji hisseleri (eşit ağırlık, yaklaşık)",
-    "hedefFiyat": 246.57
+    "hedefFiyat": 246.53
    }
   },
   "DAX": {
-   "rsi": 53.8,
+   "rsi": 53.9,
    "teknik": 0.491,
-   "fiyat": 25907.7,
+   "fiyat": 25917.05,
    "icerik": {
     "al": 0.596,
     "tut": 0.298,
@@ -228,18 +228,18 @@
     "gorus": 884,
     "kapsam": 1,
     "kaynak": "DAX üyeleri",
-    "hedefFiyat": 30467.46
+    "hedefFiyat": 30478.45
    }
   },
   "BTCUSD": {
-   "rsi": 16,
+   "rsi": 16.1,
    "teknik": -0.603,
-   "fiyat": 50578.58
+   "fiyat": 50699.16
   },
   "XRPUSD": {
    "rsi": 21.4,
    "teknik": -0.512,
-   "fiyat": 0.80294
+   "fiyat": 0.80336
   }
  }
 }
