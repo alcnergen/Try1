@@ -10,7 +10,7 @@ import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.07';
+export const APP_VERSION = '2026.12.07.2';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -1683,6 +1683,27 @@ function applyPatchCode(code) {
 }
 
 function importFromHash() {
+  // #yorum=… : hazırlanmış bir yorumu ekler (bağlantıdaki veri sunucuya gitmez)
+  const yr = location.hash.match(/^#yorum=(.+)$/);
+  if (yr) {
+    try {
+      const p = store.decodeShare(yr[1]);
+      if (p?.tip !== 'yorum') throw new Error('geçersiz');
+      const r = yorum.normalize(p);
+      const tarih = r.tarih || todayISO();
+      const kaynak = String(p.kaynak || '').trim() || yorumcu();
+      const ayni = (S.yorumlar || []).find((y) => y.tarih === tarih && y.kaynak === kaynak);
+      if (confirm(`${dTR(tarih)} tarihli ${kaynak} yorumu (${r.oneriler.length} öneri) eklensin mi?${ayni ? '\n\nAynı günün kayıtlı yorumu bununla değiştirilecek.' : ''}`)) {
+        const rec = { id: ayni?.id || store.uid(), tarih, kaynak, ozet: r.ozet, oneriler: r.oneriler, eklenme: Date.now() };
+        S.yorumlar = [...(S.yorumlar || []).filter((y) => y !== ayni), rec];
+        persist();
+        setTimeout(() => toast('Yorum eklendi ✓'), 600);
+      }
+    } catch { alert('Yorum bağlantısı okunamadı'); }
+    history.replaceState(null, '', location.pathname + '#yorum');
+    tab = 'yorum';
+    return;
+  }
   const y = location.hash.match(/^#yama=(.+)$/);
   if (y) {
     try { if (applyPatchCode(y[1])) setTimeout(() => toast('Değerleme güncellendi ✓'), 600); } catch { alert('Düzeltme bağlantısı okunamadı'); }
@@ -1798,6 +1819,8 @@ window.__app = { addFund, importFile, backupRestore, fixCash };
 
 export async function init() {
   importFromHash();
+  // uygulama açıkken yorum/yama bağlantısı açılırsa (yalnızca adres çubuğundaki # değişir)
+  window.addEventListener('hashchange', () => { if (/^#(yorum|yama|veri)=/.test(location.hash)) { importFromHash(); render(); } });
   document.querySelectorAll('.tabbar button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
   $('#settings').onclick = settings;
   $('#reload').onclick = async () => {
