@@ -34,7 +34,7 @@ export const parseLevels = (s) => String(s ?? '').split(/[;/\s]+/).map((x) => pa
 
 // ---------- Fiyat ----------
 // TradingView sembolünün borsasına göre tarayıcı pazarı
-const PAZAR = { BIST: 'turkey', NASDAQ: 'america', NYSE: 'america', AMEX: 'america', CBOE: 'america', FX_IDC: 'forex', FX: 'forex', OANDA: 'forex', TVC: 'cfd', COMEX: 'cfd', NYMEX: 'cfd', CAPITALCOM: 'cfd', BITSTAMP: 'crypto', BINANCE: 'crypto', COINBASE: 'crypto', XETR: 'germany' };
+const PAZAR = { SP: 'america', BIST: 'turkey', NASDAQ: 'america', NYSE: 'america', AMEX: 'america', CBOE: 'america', FX_IDC: 'forex', FX: 'forex', OANDA: 'forex', TVC: 'cfd', COMEX: 'cfd', NYMEX: 'cfd', CAPITALCOM: 'cfd', BITSTAMP: 'crypto', BINANCE: 'crypto', COINBASE: 'crypto', XETR: 'germany' };
 export const pazarOf = (sym) => PAZAR[String(sym || '').split(':')[0]] || null;
 
 /** semboller → { 'BIST:THYAO': { fiyat, yuksek, dusuk, degisim } } (bulunamayanlar atlanır) */
