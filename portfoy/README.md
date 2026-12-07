@@ -69,3 +69,7 @@ npx http-server portfoy -p 8088         # http://localhost:8088
 ```
 
 Bağımlılık yoktur; grafikler kendi SVG bileşeniyle çizilir.
+
+## Yorumlar sekmesi
+
+Takip ettiğin yorumcunun günlük al/sat önerileri ve seviyeleri. Gönderi metnini yapıştırır ya da ekran görüntülerini seçersin; seviyeler (yön, giriş, destek, direnç, hedef, stop) kendi Anthropic API anahtarınla doğrudan telefondan çıkarılır, kaydetmeden önce kontrol edersin. Anahtarsız elle de girilebilir. Her açılışta güncel fiyat (TradingView tarayıcısı) çekilir; görülen en yüksek/en düşük fiyat saklanarak hedef ve stopun değip değmediği izlenir. Yorumlar ve öneriler yalnızca telefonda ve şifreli yedekte durur; API anahtarı yalnızca telefonda (`portfoy.ai`) durur, yedeğe girmez. Kodu `js/yorum.js`.
