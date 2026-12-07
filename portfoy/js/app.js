@@ -7,15 +7,16 @@ import {
   replicate, periodReturn, periodStart, annualize, dailyRate, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch,
 } from './calc.js';
 import { lineChart, legend } from './chart.js';
+import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.11.18';
+export const APP_VERSION = '2026.12.07';
 
 // ---------- Durum ----------
 let S = store.load();
 let M = { raw: {}, names: {}, index: null, errors: [] };
 let C = null; // hesaplanmış değerler
-let tab = location.hash.match(/^#(ozet|fonlar|kiyas|senaryo|diger)$/)?.[1] || 'ozet';
+let tab = location.hash.match(/^#(ozet|fonlar|kiyas|senaryo|yorum|diger)$/)?.[1] || 'ozet';
 const ui = { ozetRange: 'ALL', fundRange: '1Y', cmpRange: '1Y', cmpCcy: null, histAll: false, otherDate: null, otherCcy: 'TRY', senTab: 'dagilim', faizSen: 1 };
 const persist = () => { store.save(S); backup.schedule(() => S, (r) => { updateStatus(); if (r?.conflict) syncFromBackup(); }); };
 
@@ -165,7 +166,7 @@ function render() {
   compute();
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   updateStatus();
-  const v = { ozet, fonlar, kiyas, senaryo, diger }[tab];
+  const v = { ozet, fonlar, kiyas, senaryo, yorum: yorumTab, diger }[tab];
   main().innerHTML = '';
   v(main());
   main().scrollTop = 0;
@@ -947,6 +948,224 @@ function birikimCard(root) {
 }
 
 // ---------- DİĞER VARLIKLAR ----------
+// ---------- YORUMLAR: takip edilen yorumcunun önerileri (yalnızca bu telefonda) ----------
+const yFmt = (v) => (v == null ? '—' : num(v, Math.abs(v) >= 1000 || Number.isInteger(v) ? 0 : Math.abs(v) < 1 ? 4 : 2));
+const yList = (a) => (a || []).map(yFmt).join(' / ');
+const yListIn = (a) => (a || []).map((v) => num(v, Number.isInteger(v) ? 0 : Math.abs(v) < 1 ? 4 : 2)).join('; ');
+const yorumcu = () => S.settings.yorumcu || 'Tunç Şatıroğlu';
+
+function yorumHeld() {
+  const codes = new Set(S.funds.map((f) => f.code.toUpperCase()));
+  const gold = C?.last ? holdingShares().altin > 0 : false;
+  return (o) => {
+    const t = (o.sembol || '').split(':').pop();
+    return codes.has(t) || codes.has(o.varlik.toUpperCase()) || (gold && /GOLD|ALTIN/i.test(`${o.sembol} ${o.varlik}`));
+  };
+}
+
+function yorumPrices(list) {
+  const f = ui.yFiyat;
+  if (f && (f.yukleniyor || Date.now() - f.t < 5 * 60e3)) return f.data || {};
+  const syms = [...new Set(list.flatMap((y) => y.oneriler.map((o) => o.sembol)).filter(Boolean))];
+  if (!syms.length) return {};
+  ui.yFiyat = { t: Date.now(), yukleniyor: true, data: f?.data || {} };
+  yorum.fetchPrices(syms).then((data) => {
+    ui.yFiyat = { t: Date.now(), data };
+    let changed = false;
+    for (const y of S.yorumlar) for (const o of y.oneriler) if (o.sembol && data[o.sembol]) changed = yorum.trackSeen(o, data[o.sembol]) || changed;
+    if (changed) persist();
+    if (tab === 'yorum') rerender();
+  });
+  return ui.yFiyat.data;
+}
+
+function yorumTab(root) {
+  const list = (S.yorumlar || []).slice().sort((a, b) => (a.tarih < b.tarih ? 1 : a.tarih > b.tarih ? -1 : b.eklenme - a.eklenme));
+  const today = todayISO();
+  const prices = yorumPrices(list);
+  const held = yorumHeld();
+  const key = yorum.getKey();
+  const bugunku = list.find((y) => y.tarih === today);
+
+  // Son 30 günün karnesi (yalnızca al/sat önerileri)
+  const son30 = list.filter((y) => daysBetween(y.tarih, today) <= 30).flatMap((y) => y.oneriler.filter((o) => o.yon === 'al' || o.yon === 'sat'));
+  const ds = son30.map((o) => yorum.durum(o, prices[o.sembol]?.fiyat).etiket);
+  const say = (k) => ds.filter((x) => x === k).length;
+
+  root.append(h(`<section class="card">
+    <div class="row between"><h2>${esc(yorumcu())}</h2>${bugunku ? '<span class="pill up small">Bugün eklendi ✓</span>' : ''}</div>
+    <p class="muted small">Gönderiyi kopyala ya da ekran görüntüsünü al, buraya ekle. Seviyeler çıkarılır, kaydetmeden önce kontrol edersin.</p>
+    <button class="btn full" id="yEkle">${bugunku ? 'Bugünkü yorumu düzenle' : 'Bugünkü yorumu ekle'}</button>
+    <p class="muted small y-key">${key ? `Seviyeler Claude ile çıkarılır · <button type="button" class="link" id="yKey">Anahtarı değiştir</button>` : `Otomatik çıkarma için Anthropic API anahtarı gerekir. <button type="button" class="link" id="yKey">Anahtarı gir</button> · Anahtarsız da elle ekleyebilirsin.`}</p>
+    ${son30.length ? `<div class="kpis y-karne">
+      <div><span class="label">Son 30 gün</span><b>${son30.length}</b><span class="muted">al/sat önerisi</span></div>
+      <div><span class="label">Hedefe ulaşan</span><b class="up">${say('tamam') + say('kismi')}</b><span class="muted">${say('tamam')} tümü · ${say('kismi')} ilk hedef</span></div>
+      <div><span class="label">Stop çalışan</span><b class="down">${say('stop')}</b><span class="muted">açık: ${say('acik')}</span></div>
+    </div><p class="muted small">Hedef ve stop, uygulamayı açtığın günlerde görülen en yüksek/en düşük fiyata göre izlenir.</p>` : ''}
+  </section>`));
+  root.querySelector('#yEkle').onclick = () => yorumForm(bugunku);
+  root.querySelector('#yKey').onclick = yorumKeySheet;
+
+  if (!list.length) {
+    root.append(h(`<section class="card empty"><p>Henüz yorum yok. İlk yorumu ekleyince öneriler, güncel fiyata uzaklıkları ve hedef/stop durumu burada görünür.</p></section>`));
+  }
+  const kart = (y) => {
+    const rows = y.oneriler.slice().sort((a, b) => (held(b) - held(a)) || ((b.yon === 'al' || b.yon === 'sat') - (a.yon === 'al' || a.yon === 'sat')));
+    return `<section class="card y-card" data-id="${esc(y.id)}">
+      <div class="row between"><h2>${dTR(y.tarih)}</h2><span class="muted small">${esc(y.kaynak || yorumcu())}</span></div>
+      ${y.ozet ? `<p class="y-ozet">${esc(y.ozet)}</p>` : ''}
+      ${rows.map((o) => {
+        const p = prices[o.sembol];
+        const d = yorum.durum(o, p?.fiyat);
+        const yonCls = o.yon === 'al' ? 'up' : o.yon === 'sat' ? 'down' : 'flat';
+        const lv = [];
+        if (o.giris != null) lv.push(`Giriş <b>${yFmt(o.giris)}</b>`);
+        if (o.hedef?.length) lv.push(`Hedef <b>${yList(o.hedef)}</b>${d.hedefUz != null ? ` <span class="${cls(o.yon === 'sat' ? -d.hedefUz : d.hedefUz)}">(${pct(d.hedefUz, 1)})</span>` : ''}`);
+        if (o.stop != null) lv.push(`Stop <b>${yFmt(o.stop)}</b>${d.stopUz != null ? ` <span class="muted">(${pct(d.stopUz, 1)})</span>` : ''}`);
+        const sr = [];
+        if (o.destek?.length) sr.push(`Destek ${yList(o.destek)}`);
+        if (o.direnc?.length) sr.push(`Direnç ${yList(o.direnc)}`);
+        const st = (o.yon === 'al' || o.yon === 'sat') && (o.hedef?.length || o.stop != null) ? `<span class="y-st ${d.etiket}">${yorum.DURUM_AD[d.etiket]}</span>` : '';
+        return `<div class="y-row">
+          <div class="row between"><span class="y-ad"><b>${esc(o.varlik)}</b>${held(o) ? '<span class="tag">Portföyünde</span>' : ''}</span><span class="pill ${yonCls} y-yon">${yorum.yonAd(o.yon)}</span></div>
+          <div class="row between small"><span class="muted">${p ? `Şimdi <b class="y-px">${yFmt(p.fiyat)}</b>${p.degisim != null ? ` <span class="${cls(p.degisim)}">${pct(p.degisim)}</span>` : ''}` : o.sembol ? 'fiyat alınamadı' : 'fiyat takibi yok'}${o.vade ? ` · ${esc(o.vade)}` : ''}</span>${st}</div>
+          ${lv.length ? `<div class="y-lv small">${lv.map((x) => `<span>${x}</span>`).join(' · ')}</div>` : ''}
+          ${sr.length ? `<div class="muted small">${sr.join(' · ')}</div>` : ''}
+          ${o.not ? `<div class="muted small y-not">${esc(o.not)}</div>` : ''}
+        </div>`;
+      }).join('') || '<p class="muted small">Bu yorumda somut öneri yok.</p>'}
+      <div class="row gap y-act"><button type="button" class="link" data-yd="${esc(y.id)}">Düzenle</button><button type="button" class="link danger" data-ys="${esc(y.id)}">Sil</button></div>
+    </section>`;
+  };
+  const yeni = list.slice(0, 5), eski = list.slice(5);
+  root.append(h(yeni.map(kart).join('') + (eski.length ? `<details class="fold card"><summary><h3>Daha eski yorumlar (${eski.length})</h3></summary>${eski.map(kart).join('')}</details>` : '')
+    + (list.length ? `<p class="muted small foot">Öneriler ${esc(yorumcu())}'nun yorumlarından çıkarılmıştır; seviyeleri kaynağıyla karşılaştır. Yatırım tavsiyesi değildir. Veriler yalnızca bu telefonda ve şifreli yedeğinde durur.</p>` : '')));
+  root.querySelectorAll('[data-yd]').forEach((b) => (b.onclick = () => yorumForm(S.yorumlar.find((y) => y.id === b.dataset.yd))));
+  root.querySelectorAll('[data-ys]').forEach((b) => (b.onclick = () => {
+    const y = S.yorumlar.find((x) => x.id === b.dataset.ys);
+    if (!y || !confirm(`${dTR(y.tarih)} tarihli yorum silinsin mi?`)) return;
+    S.yorumlar = S.yorumlar.filter((x) => x !== y); persist(); rerender();
+  }));
+}
+
+function yorumKeySheet() {
+  const body = h(`<form class="form" id="ykf">
+    <p class="small">Anahtar yalnızca bu telefonda saklanır; yedeğe ve GitHub'a gitmez. İstek doğrudan telefondan Anthropic'e gider. Yorum başına maliyet birkaç senttir.</p>
+    <p class="small muted">Anahtarı <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">Anthropic Console → API Keys</a> sayfasından oluştur. Hesabında kredi olmalı.</p>
+    <label>Anthropic API anahtarı<input name="k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…" value=""></label>
+    <label>Yorumcu adı<input name="ad" value="${esc(yorumcu())}"></label>
+    <button class="btn full" type="submit">Kaydet</button>
+    ${yorum.getKey() ? '<button class="btn ghost full danger" type="button" id="ykSil">Anahtarı sil</button>' : ''}
+  </form>`);
+  const dlg = sheet('Yorum ayarları', body);
+  const f = dlg.querySelector('#ykf');
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const k = f.k.value.trim();
+    if (k) yorum.setKey(k);
+    S.settings.yorumcu = f.ad.value.trim() || 'Tunç Şatıroğlu';
+    persist(); dlg.close(); rerender();
+    toast(k ? 'Anahtar kaydedildi ✓' : 'Kaydedildi ✓');
+  };
+  const sil = dlg.querySelector('#ykSil');
+  if (sil) sil.onclick = () => { yorum.setKey(''); dlg.close(); rerender(); toast('Anahtar silindi'); };
+}
+
+// Ekleme/düzenleme: 1) metin ve görüntülerden çıkar  2) kontrol et ve kaydet
+function yorumForm(mevcut) {
+  if (mevcut) return yorumReview(mevcut);
+  const imgs = [];
+  const body = h(`<div class="form">
+    <label>Gönderi ya da video açıklaması (isteğe bağlı)<textarea name="t" rows="6" placeholder="Gönderinin metnini buraya yapıştır"></textarea></label>
+    <label class="y-file">Ekran görüntüleri (isteğe bağlı)<input type="file" accept="image/*" multiple></label>
+    <div class="y-thumbs"></div>
+    <p class="muted small" id="yMsg"></p>
+    <button class="btn full" type="button" id="yCik" ${yorum.getKey() ? '' : 'disabled'}>Seviyeleri çıkar</button>
+    ${yorum.getKey() ? '' : '<p class="muted small">Otomatik çıkarma için önce anahtarı gir.</p>'}
+    <button class="btn ghost full" type="button" id="yElle">Elle doldur</button>
+  </div>`);
+  const dlg = sheet('Bugünkü yorum', body);
+  const ta = dlg.querySelector('textarea'), msg = dlg.querySelector('#yMsg'), btn = dlg.querySelector('#yCik');
+  const thumbs = dlg.querySelector('.y-thumbs');
+  const drawThumbs = () => {
+    thumbs.innerHTML = imgs.map((g, i) => `<span class="y-thumb"><img src="${g.onizleme}" alt="Ekran görüntüsü ${i + 1}"><button type="button" aria-label="Kaldır" data-rm="${i}">✕</button></span>`).join('');
+    thumbs.querySelectorAll('[data-rm]').forEach((b) => (b.onclick = () => { imgs.splice(+b.dataset.rm, 1); drawThumbs(); }));
+  };
+  dlg.querySelector('input[type=file]').onchange = async (e) => {
+    msg.textContent = 'Görüntüler hazırlanıyor…';
+    for (const f of [...e.target.files].slice(0, 8 - imgs.length)) { try { imgs.push(await yorum.prepImage(f)); } catch { /* okunamayan dosya */ } }
+    e.target.value = ''; msg.textContent = ''; drawThumbs();
+  };
+  dlg.querySelector('#yElle').onclick = () => { dlg.close(); yorumReview(null); };
+  btn.onclick = async () => {
+    if (!ta.value.trim() && !imgs.length) { msg.textContent = 'Metin yapıştır ya da en az bir ekran görüntüsü seç.'; return; }
+    btn.disabled = true; btn.textContent = 'Çıkarılıyor… (yarım dakika kadar sürebilir)'; msg.textContent = '';
+    try {
+      const r = await yorum.extract({ metin: ta.value, gorseller: imgs, bugun: todayISO() });
+      dlg.close();
+      yorumReview({ tarih: r.tarih && daysBetween(r.tarih, todayISO()) <= 7 ? r.tarih : todayISO(), ozet: r.ozet, oneriler: r.oneriler, kaynak: yorumcu(), cikarildi: true });
+    } catch (e) {
+      msg.textContent = e.message || String(e);
+      btn.disabled = false; btn.textContent = 'Yeniden dene';
+    }
+  };
+}
+
+function yorumReview(y) {
+  const yeni = !y?.id;
+  const d = y || { tarih: todayISO(), ozet: '', oneriler: [], kaynak: yorumcu() };
+  const blok = (o = {}) => `<fieldset class="y-o">
+    <legend>Öneri</legend>
+    <div class="y-grid">
+      <label>Varlık<input name="varlik" value="${esc(o.varlik || '')}" placeholder="ör. THYAO" required></label>
+      <label>Yön<select name="yon">${yorum.YONLER.map(([k, ad]) => `<option value="${k}" ${o.yon === k ? 'selected' : ''}>${ad}</option>`).join('')}</select></label>
+      <label>Giriş<input name="giris" inputmode="decimal" value="${o.giris != null ? yListIn([o.giris]) : ''}"></label>
+      <label>Stop<input name="stop" inputmode="decimal" value="${o.stop != null ? yListIn([o.stop]) : ''}"></label>
+    </div>
+    <label>Hedef(ler)<input name="hedef" inputmode="decimal" value="${yListIn(o.hedef)}" placeholder="ör. 12,5; 13"></label>
+    <div class="y-grid">
+      <label>Destek<input name="destek" inputmode="decimal" value="${yListIn(o.destek)}"></label>
+      <label>Direnç<input name="direnc" inputmode="decimal" value="${yListIn(o.direnc)}"></label>
+    </div>
+    <label>Fiyat sembolü (TradingView)<input name="sembol" value="${esc(o.sembol || '')}" placeholder="ör. BIST:THYAO" autocapitalize="characters"></label>
+    <label>Not<input name="not" value="${esc(o.not || '')}"></label>
+    <input type="hidden" name="vade" value="${esc(o.vade || '')}">
+    <button type="button" class="link danger y-rm">Bu öneriyi çıkar</button>
+  </fieldset>`;
+  const body = h(`<form class="form" id="yrf">
+    ${d.cikarildi ? `<p class="small notice-in">${d.oneriler.length} öneri bulundu. Sayıları kaynakla karşılaştır; yanlışsa düzelt, gereksizse çıkar.</p>` : ''}
+    <div class="y-grid"><label>Tarih<input name="tarih" type="date" required value="${esc(d.tarih)}" max="${todayISO()}"></label>
+      <label>Kaynak<input name="kaynak" value="${esc(d.kaynak || yorumcu())}"></label></div>
+    <label>Genel görüş<textarea name="ozet" rows="3">${esc(d.ozet || '')}</textarea></label>
+    <div id="yOs">${d.oneriler.map(blok).join('')}</div>
+    <button type="button" class="btn ghost full" id="yAdd">+ Öneri ekle</button>
+    <button class="btn full" type="submit">Kaydet</button>
+  </form>`);
+  const dlg = sheet(yeni ? 'Yorumu kontrol et' : 'Yorumu düzenle', body);
+  const f = dlg.querySelector('#yrf'), os = dlg.querySelector('#yOs');
+  const bindRm = () => os.querySelectorAll('.y-rm').forEach((b) => (b.onclick = () => b.closest('fieldset').remove()));
+  bindRm();
+  if (!d.oneriler.length) { os.insertAdjacentHTML('beforeend', blok()); bindRm(); }
+  dlg.querySelector('#yAdd').onclick = () => { os.insertAdjacentHTML('beforeend', blok()); bindRm(); os.lastElementChild.querySelector('input').focus(); };
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const eski = y?.oneriler || [];
+    const oneriler = [...os.querySelectorAll('fieldset')].map((fs, i) => {
+      const v = (n) => fs.querySelector(`[name=${n}]`).value;
+      const o = yorum.normalize({ oneriler: [{ varlik: v('varlik'), sembol: v('sembol') || null, yon: v('yon'), giris: v('giris'), stop: v('stop'), hedef: v('hedef'), destek: v('destek'), direnc: v('direnc'), vade: v('vade') || null, not: v('not') }] }).oneriler[0];
+      // düzenlemede sembol aynı kaldıysa görülen fiyat aralığı korunur
+      const prev = eski[i];
+      if (o && prev?.gorulen && prev.sembol === o.sembol) o.gorulen = prev.gorulen;
+      return o;
+    }).filter(Boolean);
+    const rec = { id: y?.id || store.uid(), tarih: f.tarih.value, kaynak: f.kaynak.value.trim() || yorumcu(), ozet: f.ozet.value.trim(), oneriler, eklenme: y?.eklenme || Date.now() };
+    S.yorumlar = [...(S.yorumlar || []).filter((x) => x.id !== rec.id), rec];
+    ui.yFiyat = null; // yeni semboller için fiyat yeniden çekilir
+    persist(); dlg.close(); setTab('yorum');
+    toast('Yorum kaydedildi ✓');
+  };
+}
+
 const CATS = ['Gayrimenkul', 'Arsa', 'Araç', 'BES', 'Nakit', 'Diğer'];
 function diger(root) {
   const O = S.others;

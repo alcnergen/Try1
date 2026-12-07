@@ -9,6 +9,7 @@ export const DEFAULT = {
   others: { assets: [], vals: [] }, // assets: {id,name,cat}; vals: {date, usd, values:{id:tutar}}
   settings: { tax: 0.175, deposit: 0.40, ccy: 'TRY', compare: ['USD', 'ALTIN', 'XU100'], olcerHedef: 0.5 },
   scenario: null,
+  yorumlar: [],         // { id, tarih, kaynak, ozet, oneriler:[{varlik,sembol,yon,giris,destek,direnc,hedef,stop,vade,not,gorulen}], eklenme }
 };
 
 export function load() {
@@ -25,7 +26,7 @@ export function normalize(s) {
     ...d, ...s,
     settings: { ...d.settings, ...(s.settings || {}) },
     others: { assets: s.others?.assets || [], vals: s.others?.vals || [] },
-    manual: s.manual || {}, snapshots: s.snapshots || {}, funds: s.funds || [],
+    manual: s.manual || {}, snapshots: s.snapshots || {}, funds: s.funds || [], yorumlar: s.yorumlar || [],
   };
 }
 
