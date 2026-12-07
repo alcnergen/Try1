@@ -10,7 +10,7 @@ import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.07.2';
+export const APP_VERSION = '2026.12.07.3';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -994,8 +994,8 @@ function yorumTab(root) {
 
   root.append(h(`<section class="card">
     <div class="row between"><h2>${esc(yorumcu())}</h2>${bugunku ? '<span class="pill up small">Bugün eklendi ✓</span>' : ''}</div>
-    <p class="muted small">Gönderiyi kopyala ya da ekran görüntüsünü al, buraya ekle. Seviyeler çıkarılır, kaydetmeden önce kontrol edersin.</p>
-    <button class="btn full" id="yEkle">${bugunku ? 'Bugünkü yorumu düzenle' : 'Bugünkü yorumu ekle'}</button>
+    <p class="muted small">Gönderinin metnini, ekran görüntüsünü ya da sana verilen yorum bağlantısını ekle. Kaydetmeden önce kontrol edersin.</p>
+    <button class="btn full" id="yEkle">Yorum ekle</button>
     <p class="muted small y-key">${key ? `Seviyeler Claude ile çıkarılır · <button type="button" class="link" id="yKey">Anahtarı değiştir</button>` : `Otomatik çıkarma için Anthropic API anahtarı gerekir. <button type="button" class="link" id="yKey">Anahtarı gir</button> · Anahtarsız da elle ekleyebilirsin.`}</p>
     ${son30.length ? `<div class="kpis y-karne">
       <div><span class="label">Son 30 gün</span><b>${son30.length}</b><span class="muted">al/sat önerisi</span></div>
@@ -1003,7 +1003,7 @@ function yorumTab(root) {
       <div><span class="label">Stop çalışan</span><b class="down">${say('stop')}</b><span class="muted">açık: ${say('acik')}</span></div>
     </div><p class="muted small">Hedef ve stop, uygulamayı açtığın günlerde görülen en yüksek/en düşük fiyata göre izlenir.</p>` : ''}
   </section>`));
-  root.querySelector('#yEkle').onclick = () => yorumForm(bugunku);
+  root.querySelector('#yEkle').onclick = () => yorumForm(null);
   root.querySelector('#yKey').onclick = yorumKeySheet;
 
   if (!list.length) {
@@ -1048,6 +1048,14 @@ function yorumTab(root) {
   }));
 }
 
+// Yapıştırılan metin hazır yorum bağlantısı/kodu mu? (Safari'den uygulamaya bağlantı geçmediği için)
+function yorumKodu(text) {
+  const t = String(text || '').trim();
+  const m = t.match(/#yorum=([A-Za-z0-9_-]+)/) || t.match(/^([A-Za-z0-9_-]{80,})$/);
+  if (!m) return null;
+  try { const p = store.decodeShare(m[1]); return p?.tip === 'yorum' ? p : null; } catch { return null; }
+}
+
 function yorumKeySheet() {
   const body = h(`<form class="form" id="ykf">
     <p class="small">Anahtar yalnızca bu telefonda saklanır; yedeğe ve GitHub'a gitmez. İstek doğrudan telefondan Anthropic'e gider. Yorum başına maliyet birkaç senttir.</p>
@@ -1076,15 +1084,15 @@ function yorumForm(mevcut) {
   if (mevcut) return yorumReview(mevcut);
   const imgs = [];
   const body = h(`<div class="form">
-    <label>Gönderi ya da video açıklaması (isteğe bağlı)<textarea name="t" rows="6" placeholder="Gönderinin metnini buraya yapıştır"></textarea></label>
+    <label>Gönderi metni ya da sana verilen yorum bağlantısı<textarea name="t" rows="6" placeholder="Metni ya da bağlantıyı buraya yapıştır"></textarea></label>
     <label class="y-file">Ekran görüntüleri (isteğe bağlı)<input type="file" accept="image/*" multiple></label>
     <div class="y-thumbs"></div>
     <p class="muted small" id="yMsg"></p>
-    <button class="btn full" type="button" id="yCik" ${yorum.getKey() ? '' : 'disabled'}>Seviyeleri çıkar</button>
+    <button class="btn full" type="button" id="yCik" ${yorum.getKey() ? '' : 'disabled'} data-key="${yorum.getKey() ? 1 : ''}">Seviyeleri çıkar</button>
     ${yorum.getKey() ? '' : '<p class="muted small">Otomatik çıkarma için önce anahtarı gir.</p>'}
     <button class="btn ghost full" type="button" id="yElle">Elle doldur</button>
   </div>`);
-  const dlg = sheet('Bugünkü yorum', body);
+  const dlg = sheet('Yorum ekle', body);
   const ta = dlg.querySelector('textarea'), msg = dlg.querySelector('#yMsg'), btn = dlg.querySelector('#yCik');
   const thumbs = dlg.querySelector('.y-thumbs');
   const drawThumbs = () => {
@@ -1097,7 +1105,21 @@ function yorumForm(mevcut) {
     e.target.value = ''; msg.textContent = ''; drawThumbs();
   };
   dlg.querySelector('#yElle').onclick = () => { dlg.close(); yorumReview(null); };
+  const kodKontrol = () => {
+    const k = yorumKodu(ta.value);
+    btn.disabled = !k && !btn.dataset.key;
+    btn.textContent = k ? `Yorumu ekle (${k.oneriler?.length || 0} öneri)` : 'Seviyeleri çıkar';
+    if (k) msg.textContent = 'Hazır yorum bulundu; API anahtarı gerekmez.';
+    return k;
+  };
+  ta.addEventListener('input', kodKontrol);
   btn.onclick = async () => {
+    const kod = kodKontrol();
+    if (kod) {
+      const r = yorum.normalize(kod);
+      dlg.close();
+      return yorumReview({ tarih: r.tarih || todayISO(), ozet: r.ozet, oneriler: r.oneriler, kaynak: String(kod.kaynak || '').trim() || yorumcu(), cikarildi: true });
+    }
     if (!ta.value.trim() && !imgs.length) { msg.textContent = 'Metin yapıştır ya da en az bir ekran görüntüsü seç.'; return; }
     btn.disabled = true; btn.textContent = 'Çıkarılıyor… (yarım dakika kadar sürebilir)'; msg.textContent = '';
     try {
@@ -1158,7 +1180,9 @@ function yorumReview(y) {
       if (o && prev?.gorulen && prev.sembol === o.sembol) o.gorulen = prev.gorulen;
       return o;
     }).filter(Boolean);
-    const rec = { id: y?.id || store.uid(), tarih: f.tarih.value, kaynak: f.kaynak.value.trim() || yorumcu(), ozet: f.ozet.value.trim(), oneriler, eklenme: y?.eklenme || Date.now() };
+    const ayni = !y?.id && (S.yorumlar || []).find((x) => x.tarih === f.tarih.value && x.kaynak === (f.kaynak.value.trim() || yorumcu()));
+    if (ayni && !confirm(`${dTR(ayni.tarih)} tarihli kayıtlı yorum bununla değiştirilsin mi?`)) return;
+    const rec = { id: y?.id || ayni?.id || store.uid(), tarih: f.tarih.value, kaynak: f.kaynak.value.trim() || yorumcu(), ozet: f.ozet.value.trim(), oneriler, eklenme: y?.eklenme || Date.now() };
     S.yorumlar = [...(S.yorumlar || []).filter((x) => x.id !== rec.id), rec];
     ui.yFiyat = null; // yeni semboller için fiyat yeniden çekilir
     persist(); dlg.close(); setTab('yorum');
