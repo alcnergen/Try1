@@ -1,5 +1,5 @@
 {
- "guncelleme": "2026-12-12T02:51:00.637Z",
+ "guncelleme": "2026-12-12T07:36:26.915Z",
  "seriler": {
   "TGT": {
    "ad": "GARANTİ PORTFÖY KISA VADELİ BORÇLANMA ARAÇLARI FONU",
@@ -9,7 +9,8 @@
    "ilk": "2021-10-18",
    "son": "2026-12-11",
    "deger": 0.132167,
-   "adet": 1297
+   "adet": 1297,
+   "hata": "tefas:TGT → Unexpected token '�', \"��<\u0000!\u0000D\u0000O\u0000\"... is not valid JSON"
   },
   "YFBL1": {
    "ad": "YAPI KREDİ PORTFÖY PARA PİYASASI FONU",
@@ -22,7 +23,8 @@
    "ilk": "2021-10-18",
    "son": "2026-12-14",
    "deger": 2.030641,
-   "adet": 1298
+   "adet": 1298,
+   "hata": "tefas:YLB → Unexpected token '�', \"��<\u0000!\u0000D\u0000O\u0000\"... is not valid JSON"
   },
   "YFBL7": {
    "ad": "YAPI KREDİ PORTFÖY İKİNCİ PARA PİYASASI (TL) FONU",
@@ -35,7 +37,8 @@
    "ilk": "2022-07-04",
    "son": "2026-12-14",
    "deger": 4.924448,
-   "adet": 1118
+   "adet": 1118,
+   "hata": "tefas:YVD → Unexpected token '�', \"��<\u0000!\u0000D\u0000O\u0000\"... is not valid JSON"
   },
   "USDTRY": {
    "ad": "Dolar/TL",
@@ -144,7 +147,7 @@
    "kaynak": "tv:BITSTAMP:BTCUSD",
    "ilk": "2014-10-22",
    "son": "2026-12-12",
-   "deger": 47404.24,
+   "deger": 47508.64,
    "adet": 4432
   },
   "XRPUSD": {
@@ -154,7 +157,7 @@
    "kaynak": "tv:BITSTAMP:XRPUSD",
    "ilk": "2014-09-28",
    "son": "2026-12-12",
-   "deger": 0.77783,
+   "deger": 0.77948,
    "adet": 4432
   },
   "SILVER": {
