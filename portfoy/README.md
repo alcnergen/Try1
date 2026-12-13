@@ -76,4 +76,4 @@ Takip ettiğin yorumcunun günlük al/sat önerileri ve seviyeleri. Gönderi met
 
 ## Planım (Senaryo → Dağılım)
 
-Toplam paranı ABD ETF'leri, altın ve TL fonları arasında nasıl böleceğini yazarsın. Kart her ETF'e düşen TL'yi, parça başına tutarı ve son kapanışla yaklaşık adedi; altın için bugünkü ve belirlediğin ons seviyesindeki gram miktarını; dolara bağlı payı gösterir. Tutarlar yalnızca telefonda ve şifreli yedekte saklanır, depoya yazılmaz.
+Toplam paranı ABD ETF'leri, altın ve TL fonları arasında nasıl böleceğini yazarsın. Kart her ETF'e düşen TL'yi, parça başına tutarı ve son kapanışla yaklaşık adedi; altın için bugünkü ve belirlediğin ons seviyesindeki gram miktarını; dolara bağlı payı ve kötü/baz/iyi senaryoda 10 yıl (süre ve getiriler değiştirilebilir) sonraki değeri gösterir. Tutarlar yalnızca telefonda ve şifreli yedekte saklanır, depoya yazılmaz.

@@ -10,7 +10,7 @@ import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.13.1';
+export const APP_VERSION = '2026.12.13.2';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -713,6 +713,9 @@ function senaryo(root) {
 const PLAN_ETF = [['SMH', 'K_SMH', 'Yarı iletken'], ['IGV', 'K_IGV', 'Yazılım'], ['CIBR', 'K_CIBR', 'Siber güvenlik'], ['NASA', 'K_NASA', 'Uzay'], ['QQQM', 'K_QQQM', 'Nasdaq 100'], ['DRAM', 'K_DRAM', 'Bellek'], ['IBB', 'K_IBB', 'Biyoteknoloji']];
 const PLAN_VARSAYILAN = { SMH: 35, IGV: 30, CIBR: 20, NASA: 15 };
 const GRAM = 31.1035;
+// Uzun vade senaryosu: yıllık dolar getirileri (kötü / baz / iyi). Baz: kurumların 10 yıllık beklentileri (ABD hisse ~%7,5–7,9 + teknoloji primi; altın ~%5,5)
+const PLAN_GETIRI = { etf: [2, 8, 13], altin: [1, 5.5, 9] };
+const PLAN_ENF = 2.5;
 const sonFiyat = (id) => { const r = M.raw[id]; return r?.length ? { v: r[r.length - 1][1], d: r[r.length - 1][0] } : null; };
 // Son yorumda altın için verilen alım seviyesi (yoksa direnç)
 function yorumAltinTetik() {
@@ -764,9 +767,29 @@ function planCard(root) {
       <div><span class="label">Sende</span><b>${altinSende > 0 ? p0(Math.min(altinSende / altinTop, 9.99)) : '—'}</b><span class="muted">${altinSende > 0 ? money(altinSende, 'TRY', 0) : 'henüz yok'}</span></div>
     </div>
     ${altinDurum ? `<p class="small">${altinDurum}${yt?.v && yt.v !== tetik ? ` <span class="muted">Son yorumdaki seviye ${num(yt.v, 0)} $ (${dTR(yt.tarih)}).</span>` : ''}</p>` : ''}` : ''}
+    ${usd && etfTop + altinTop > 0 ? uzunVade(P, etfTop / usd, altinTop / usd, usd) : ''}
     <p class="muted small">Fiyatlar ${tarih ? dTR(tarih) : 'son'} kapanışı, dolar ${usd ? num(usd, 2) : '—'} ₺. Adetler kur makası ve komisyon öncesidir; "Sende" plandaki tutarın ne kadarını aldığını gösterir.</p>
   </section>`));
   root.querySelector('#plDuz').onclick = () => planSheet();
+}
+function uzunVade(P, etfU, altinU, usd) {
+  const yil = P.yil || 10, G = P.getiri || PLAN_GETIRI, enf = P.enf ?? PLAN_ENF;
+  const fv = (u, r) => u * (1 + r / 100) ** yil;
+  const cols = [0, 1, 2].map((i) => { const e = fv(etfU, G.etf[i]), a = fv(altinU, G.altin[i]); return { e, a, t: e + a, r: (e + a) / (1 + enf / 100) ** yil }; });
+  const bas = etfU + altinU, kat = cols[1].t / bas;
+  const yillik = ((cols[1].t / bas) ** (1 / yil) - 1) * 100;
+  const d = (x) => `${num(Math.round(x / 100) * 100, 0)} $`;
+  const tr = (ad, f, c = '') => `<tr class="${c}"><td>${ad}</td>${cols.map((x, i) => `<td${i === 1 ? ' class="baz"' : ''}>${f(x)}</td>`).join('')}</tr>`;
+  return `<h3>${yil} yıl sonra</h3>
+    <p class="small">Baz senaryoda ETF ve altın payın yılda yaklaşık <b>%${num(yillik, 1)}</b> büyüyerek <b>${d(cols[1].t)}</b> olur; bugünkü ${d(bas)}'ın <b>${num(kat, 1)} katı</b>. Bugünkü kurla yaklaşık ${num(cols[1].t * usd / 1e6, 1)} milyon ₺.</p>
+    <div class="tbl-wrap"><table class="tbl plan-t uv"><thead><tr><th></th><th>Kötü</th><th>Baz</th><th>İyi</th></tr></thead><tbody>
+      ${etfU ? tr("ETF'ler", (x) => d(x.e)) : ''}${altinU ? tr('Altın', (x) => d(x.a)) : ''}
+      ${tr('<b>Toplam</b>', (x) => `<b>${d(x.t)}</b>`)}
+      ${tr('Kat', (x) => `${num(x.t / bas, 1)}×`)}
+      ${tr('Reel', (x) => d(x.r))}
+      ${tr('Bugünkü kurla', (x) => `${num(x.t * usd / 1e6, 1)} mn ₺`, 'muted')}
+    </tbody></table></div>
+    <details class="fold"><summary><h3>Varsayımlar</h3></summary><p class="muted small">Yıllık dolar getirisi, kötü / baz / iyi: ETF'ler %${G.etf.map((x) => num(x, 1)).join(' / %')}, altın %${G.altin.map((x) => num(x, 1)).join(' / %')}. Baz rakamlar büyük kurumların 10 yıllık beklentilerine dayanır (ABD hisseleri yaklaşık %7,5–7,9, teknoloji ağırlığı için küçük bir prim; altın yaklaşık %5,5). Kötü ve iyi senaryolar oynaklığa göre seçilmiş sınırlardır. "Reel" satırı ABD enflasyonunu yıllık %${num(enf, 1)} sayar ve bugünün alım gücünü gösterir; bu yüzden "bugünkü kurla" TL karşılığı en anlamlı ölçüdür, nominal TL kur artışıyla çok daha yüksek çıkar. Yıllık dengeleme, vergi ve komisyon hesaba katılmamıştır. Tahmindir, söz değildir. Rakamları Düzenle'den değiştirebilirsin.</p></details>`;
 }
 function planSheet() {
   const P = S.settings.plan || {};
@@ -780,6 +803,11 @@ function planSheet() {
     <label>Kaç parçada alınacak<input name="parca" inputmode="numeric" value="${P.parca || 3}"></label>
     <label>Altına (₺)<input name="altin" inputmode="decimal" value="${nv(P.altinTutar)}"></label>
     <label>Altın alım seviyesi (ons $)<input name="tetik" inputmode="decimal" value="${P.altinTetik ? num(P.altinTetik, 0) : yt?.v ? num(yt.v, 0) : ''}" placeholder="boş bırakılabilir"></label>
+    <details class="fold"><summary><h3>Uzun vade senaryosu</h3></summary>
+      <label>Süre (yıl)<input name="yil" inputmode="numeric" value="${P.yil || 10}"></label>
+      <fieldset class="pl-pay pl-3"><legend>Yıllık dolar getirisi (%): kötü / baz / iyi</legend>${[['etf', "ETF'ler"], ['altin', 'Altın']].map(([k, ad]) => ['Kötü', 'Baz', 'İyi'].map((s, i) => `<label>${ad} <span class="muted small">${s}</span><input name="g_${k}${i}" inputmode="decimal" value="${num((P.getiri || PLAN_GETIRI)[k][i], 1)}"></label>`).join('')).join('')}</fieldset>
+      <label>ABD enflasyonu (%)<input name="enf" inputmode="decimal" value="${num(P.enf ?? PLAN_ENF, 1)}"></label>
+    </details>
     <p class="muted small">Kalanı TL fonlarında sayılır. Tutarlar yalnızca bu telefonda ve şifreli yedekte saklanır.</p>
     <button class="btn full" type="submit">Kaydet</button>
     ${S.settings.plan ? '<button class="btn ghost full danger" type="button" id="plSil">Planı sil</button>' : ''}
@@ -791,6 +819,11 @@ function planSheet() {
     e.preventDefault();
     const pl = { toplam: n(f.toplam.value) || null, etfTutar: n(f.etf.value), altinTutar: n(f.altin.value), altinTetik: n(f.tetik.value) || null, parca: Math.min(12, Math.max(1, Math.round(n(f.parca.value)) || 1)), paylar: {} };
     for (const [k] of PLAN_ETF) { const v = n(f[`p_${k}`].value); if (v) pl.paylar[k] = v; }
+    // getiriler negatif ya da sıfır olabilir; parseLevel işaretsiz çalıştığı için eksiyi ayrıca ele alır
+    const g = (v, d) => { const t = String(v).trim(); if (!t) return d; const x = yorum.parseLevel(t.replace(/^[-−]/, '')); return Number.isFinite(x) ? (/^[-−]/.test(t) ? -x : x) : d; };
+    pl.yil = Math.min(40, Math.max(1, Math.round(n(f.yil.value)) || 10));
+    pl.getiri = Object.fromEntries(['etf', 'altin'].map((k) => [k, [0, 1, 2].map((i) => g(f[`g_${k}${i}`].value, PLAN_GETIRI[k][i]))]));
+    pl.enf = g(f.enf.value, PLAN_ENF);
     if (pl.toplam && pl.etfTutar + pl.altinTutar > pl.toplam) return alert('ETF ve altın tutarlarının toplamı toplam paradan büyük olamaz.');
     if (pl.etfTutar && !Object.keys(pl.paylar).length) return alert("En az bir ETF'e pay ver.");
     S.settings.plan = pl; persist(); dlg.close(); rerender(); toast('Plan kaydedildi ✓');
