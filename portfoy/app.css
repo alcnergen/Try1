@@ -379,3 +379,11 @@ ul.plain li { margin: 4px 0; font-size: 14.5px; line-height: 1.4; }
 details.fold.card > summary h3 { margin: 0; }
 details.fold.card[open] > .y-card { border: 0; padding: 0; margin: 12px 0 0; }
 .y-lv span { white-space: nowrap; }
+
+.plan .kpis { grid-template-columns: repeat(3, 1fr); }
+.plan .kpis b { font-size: 15px; }
+.plan .kpis > div { padding: 9px 10px; }
+.plan-t td, .plan-t th { vertical-align: top; }
+.plan-t td:first-child { white-space: nowrap; }
+.pl-pay { border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; }
+.pl-pay legend { font-size: 13px; padding: 0 4px; }
