@@ -10,7 +10,7 @@ import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.07.3';
+export const APP_VERSION = '2026.12.13.1';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -706,7 +706,97 @@ function senaryo(root) {
   const t = SEN_TABS.some(([k]) => k === ui.senTab) ? ui.senTab : 'dagilim';
   root.append(h(`<div class="seg full sen-tabs" role="tablist" aria-label="Senaryo bölümü">${SEN_TABS.map(([k, ad]) => `<button type="button" role="tab" data-st="${k}" aria-selected="${k === t}" class="${k === t ? 'on' : ''}">${ad}</button>`).join('')}</div>`));
   root.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { ui.senTab = b.dataset.st; render(); scrollTo(0, 0); }));
-  ({ dagilim: olcerCard, faiz: faizCard, birikim: birikimCard })[t](root);
+  ({ dagilim: (r) => { planCard(r); olcerCard(r); }, faiz: faizCard, birikim: birikimCard })[t](root);
+}
+
+// ---------- Planım: kullanıcının kendi dağılım planı (tutarlar yalnızca telefonda ve şifreli yedekte durur) ----------
+const PLAN_ETF = [['SMH', 'K_SMH', 'Yarı iletken'], ['IGV', 'K_IGV', 'Yazılım'], ['CIBR', 'K_CIBR', 'Siber güvenlik'], ['NASA', 'K_NASA', 'Uzay'], ['QQQM', 'K_QQQM', 'Nasdaq 100'], ['DRAM', 'K_DRAM', 'Bellek'], ['IBB', 'K_IBB', 'Biyoteknoloji']];
+const PLAN_VARSAYILAN = { SMH: 35, IGV: 30, CIBR: 20, NASA: 15 };
+const GRAM = 31.1035;
+const sonFiyat = (id) => { const r = M.raw[id]; return r?.length ? { v: r[r.length - 1][1], d: r[r.length - 1][0] } : null; };
+// Son yorumda altın için verilen alım seviyesi (yoksa direnç)
+function yorumAltinTetik() {
+  const ys = [...(S.yorumlar || [])].sort((a, b) => (a.tarih < b.tarih ? 1 : -1));
+  for (const y of ys) { const o = y.oneriler?.find((x) => x.sembol === 'TVC:GOLD'); if (o) return { v: o.giris ?? o.direnc?.[0] ?? null, tarih: y.tarih }; }
+  return null;
+}
+function planCard(root) {
+  const P = S.settings.plan;
+  if (!P) {
+    root.append(h(`<section class="card"><h2>Planım</h2><p class="small">Toplam paranı ETF'lere, altına ve TL fonlarına nasıl böleceğini yaz; her ETF'e kaç TL ve kaç adet, altına kaç gram düştüğünü güncel fiyatlarla hesaplar.</p><button class="btn full" type="button" id="plYeni">Plan oluştur</button><p class="muted small">Tutarlar yalnızca bu telefonda ve şifreli yedekte saklanır.</p></section>`));
+    root.querySelector('#plYeni').onclick = () => planSheet();
+    return;
+  }
+  const usd = sonFiyat('USDTRY')?.v, ons = sonFiyat('GOLD');
+  const cur = holdingShares();
+  const toplam = P.toplam || cur.tot;
+  const etfTop = P.etfTutar || 0, altinTop = P.altinTutar || 0, tlTop = Math.max(0, toplam - etfTop - altinTop);
+  const parca = Math.max(1, P.parca || 1);
+  const paySum = PLAN_ETF.reduce((a, [k]) => a + (P.paylar?.[k] || 0), 0) || 1;
+  const held = (kod) => C.states.filter(({ f }) => String(f.code).toUpperCase().replace(/^.*:/, '') === kod).reduce((a, x) => a + (x.s.value || 0), 0);
+  const p0 = (x) => `%${num(x * 100, 0)}`;
+  const rows = PLAN_ETF.filter(([k]) => P.paylar?.[k] > 0).map(([k, id, ad]) => {
+    const pay = P.paylar[k] / paySum, tl = etfTop * pay, f = sonFiyat(id);
+    const adet = usd && f ? tl / usd / f.v : null, sende = held(k);
+    return `<tr><td><b>${k}</b> <span class="small">${p0(pay)}</span><br><span class="muted small">${ad}</span></td><td><b>${money(tl, 'TRY', 0)}</b>${parca > 1 ? `<br><span class="muted small">${money(tl / parca, 'TRY', 0)} × ${parca}</span>` : ''}</td><td>${f ? `${num(f.v, 2)} $` : '—'}<br><span class="muted small">${adet == null ? '' : `~${num(adet, adet < 100 ? 1 : 0)} adet`}</span></td><td>${sende > 0 ? `${p0(Math.min(sende / (tl || 1), 9.99))}` : '—'}</td></tr>`;
+  }).join('');
+  const gram = usd && ons ? ons.v * usd / GRAM : null;
+  const tetik = P.altinTetik || null;
+  const gramT = usd && tetik ? tetik * usd / GRAM : null;
+  const yt = yorumAltinTetik();
+  const altinDurum = !tetik || !ons ? '' : ons.v >= tetik ? `<b class="up">Ons ${num(ons.v, 0)} $ — tetik seviyesi (${num(tetik, 0)} $) geçildi.</b>` : `Ons ${num(ons.v, 0)} $; tetiğe (${num(tetik, 0)} $) <b>%${num((tetik / ons.v - 1) * 100, 1)}</b> var.`;
+  const altinSende = cur.altin * cur.tot;
+  const dolarSimdi = (etfTop) / toplam, dolarSonra = (etfTop + altinTop) / toplam;
+  const tarih = sonFiyat('USDTRY')?.d;
+  root.append(h(`<section class="card plan">
+    <div class="row between"><h2>Planım</h2><button class="link" type="button" id="plDuz">Düzenle</button></div>
+    <div class="kpis">
+      <div><span class="label">ABD ETF'leri</span><b>${money(etfTop, 'TRY', 0)}</b><span class="muted">${p0(etfTop / toplam)}</span></div>
+      <div><span class="label">Altın</span><b>${money(altinTop, 'TRY', 0)}</b><span class="muted">${p0(altinTop / toplam)}</span></div>
+      <div><span class="label">TL fonları</span><b>${money(tlTop, 'TRY', 0)}</b><span class="muted">${p0(tlTop / toplam)}</span></div>
+    </div>
+    <p class="small">Dolara bağlı pay: altın beklerken <b>${p0(dolarSimdi)}</b>, altın alınınca <b>${p0(dolarSonra)}</b>. Toplam ${money(toplam, 'TRY', 0)}${P.toplam ? '' : ' (portföyünün bugünkü değeri)'}.</p>
+    ${rows ? `<h3>ETF'ler${parca > 1 ? ` · ${parca} parçada` : ''}</h3><div class="tbl-wrap"><table class="tbl plan-t"><thead><tr><th>ETF</th><th>Tutar</th><th>Fiyat</th><th>Sende</th></tr></thead><tbody>${rows}</tbody></table></div>` : ''}
+    ${altinTop ? `<h3>Altın</h3>
+    <div class="kpis">
+      <div><span class="label">Bugünkü fiyatla</span><b>${gram ? `~${num(altinTop / gram, 0)} gr` : '—'}</b><span class="muted">${gram ? `gram ${money(gram, 'TRY', 0)}` : ''}</span></div>
+      ${gramT ? `<div><span class="label">Ons ${num(tetik, 0)} $ olunca</span><b>~${num(altinTop / gramT, 0)} gr</b><span class="muted">gram ${money(gramT, 'TRY', 0)}</span></div>` : ''}
+      <div><span class="label">Sende</span><b>${altinSende > 0 ? p0(Math.min(altinSende / altinTop, 9.99)) : '—'}</b><span class="muted">${altinSende > 0 ? money(altinSende, 'TRY', 0) : 'henüz yok'}</span></div>
+    </div>
+    ${altinDurum ? `<p class="small">${altinDurum}${yt?.v && yt.v !== tetik ? ` <span class="muted">Son yorumdaki seviye ${num(yt.v, 0)} $ (${dTR(yt.tarih)}).</span>` : ''}</p>` : ''}` : ''}
+    <p class="muted small">Fiyatlar ${tarih ? dTR(tarih) : 'son'} kapanışı, dolar ${usd ? num(usd, 2) : '—'} ₺. Adetler kur makası ve komisyon öncesidir; "Sende" plandaki tutarın ne kadarını aldığını gösterir.</p>
+  </section>`));
+  root.querySelector('#plDuz').onclick = () => planSheet();
+}
+function planSheet() {
+  const P = S.settings.plan || {};
+  const paylar = P.paylar || PLAN_VARSAYILAN;
+  const yt = yorumAltinTetik();
+  const nv = (v) => (v ? num(v, 0) : '');
+  const body = h(`<form class="form" id="plf">
+    <label>Toplam para (₺)<input name="toplam" inputmode="decimal" placeholder="boş: portföyün bugünkü değeri" value="${nv(P.toplam)}"></label>
+    <label>ABD ETF'lerine (₺)<input name="etf" inputmode="decimal" value="${nv(P.etfTutar)}"></label>
+    <fieldset class="pl-pay"><legend>ETF payları (%)</legend>${PLAN_ETF.map(([k, , ad]) => `<label>${k} <span class="muted small">${ad}</span><input name="p_${k}" inputmode="decimal" value="${paylar[k] ? num(paylar[k], 0) : ''}" placeholder="0"></label>`).join('')}</fieldset>
+    <label>Kaç parçada alınacak<input name="parca" inputmode="numeric" value="${P.parca || 3}"></label>
+    <label>Altına (₺)<input name="altin" inputmode="decimal" value="${nv(P.altinTutar)}"></label>
+    <label>Altın alım seviyesi (ons $)<input name="tetik" inputmode="decimal" value="${P.altinTetik ? num(P.altinTetik, 0) : yt?.v ? num(yt.v, 0) : ''}" placeholder="boş bırakılabilir"></label>
+    <p class="muted small">Kalanı TL fonlarında sayılır. Tutarlar yalnızca bu telefonda ve şifreli yedekte saklanır.</p>
+    <button class="btn full" type="submit">Kaydet</button>
+    ${S.settings.plan ? '<button class="btn ghost full danger" type="button" id="plSil">Planı sil</button>' : ''}
+  </form>`);
+  const dlg = sheet('Planım', body);
+  const f = dlg.querySelector('#plf');
+  const n = (v) => { const x = yorum.parseLevel(v); return Number.isFinite(x) && x > 0 ? x : 0; };
+  f.onsubmit = (e) => {
+    e.preventDefault();
+    const pl = { toplam: n(f.toplam.value) || null, etfTutar: n(f.etf.value), altinTutar: n(f.altin.value), altinTetik: n(f.tetik.value) || null, parca: Math.min(12, Math.max(1, Math.round(n(f.parca.value)) || 1)), paylar: {} };
+    for (const [k] of PLAN_ETF) { const v = n(f[`p_${k}`].value); if (v) pl.paylar[k] = v; }
+    if (pl.toplam && pl.etfTutar + pl.altinTutar > pl.toplam) return alert('ETF ve altın tutarlarının toplamı toplam paradan büyük olamaz.');
+    if (pl.etfTutar && !Object.keys(pl.paylar).length) return alert("En az bir ETF'e pay ver.");
+    S.settings.plan = pl; persist(); dlg.close(); rerender(); toast('Plan kaydedildi ✓');
+  };
+  const sil = dlg.querySelector('#plSil');
+  if (sil) sil.onclick = () => { if (confirm('Plan silinsin mi?')) { delete S.settings.plan; persist(); dlg.close(); rerender(); } };
 }
 
 // ---------- Dağılım: ölçere göre bugün ne kaydırılabilir ----------
