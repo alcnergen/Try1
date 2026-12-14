@@ -15,7 +15,10 @@ jobs:
           const page = await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36', Accept: 'text/html' } });
           for (const m of new Set(page.match(/[A-Za-z0-9/._-]*\.aspx\/[A-Za-z]+|\/api\/[A-Za-z0-9/._-]+|https?:\/\/[^"' ]+\.js|Bank(Sells|Buys)Price/g) || [])) console.log('  ', m);
           await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-detay.aspx/FundRiskData', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', Origin: 'https://www.yapikredi.com.tr', Referer: 'https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1' }, body: JSON.stringify({ fundCode: 'YFBL1' }) });
-          const yp = await tryF('https://www.yapikrediportfoy.com.tr/', { headers: { 'User-Agent': 'Mozilla/5.0' } });
-          for (const m of new Set(yp.match(/\/api\/[A-Za-z0-9/._-]+|[A-Za-z0-9/._-]*fiyat[A-Za-z0-9/._-]*/gi) || [])) console.log('  yp', m);
+          for (const k of ['YFBL1', 'YFBL7']) for (const ep of ['risk', 'allocation', '', 'price', 'prices']) {
+            const t = await tryF(`https://www.yapikredi.com.tr/api/yatirimci/funds/${k}${ep ? '/' + ep : ''}`, { headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', Referer: `https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/${k}` } });
+            if (t && t.length < 20000 && t.trim().startsWith('{')) console.log('   ', t.slice(0, 1500));
+          }
+          const m2 = page.match(/.{0,200}(Al[ıi]ş Fiyat|Sat[ıi]ş Fiyat|Birim Fiyat).{0,300}/gi) || []; for (const x of m2.slice(0, 4)) console.log('  HTML', x.replace(/\s+/g, ' '));
           JS
           node p.mjs
