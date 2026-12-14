@@ -10,7 +10,7 @@ import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.5';
+export const APP_VERSION = '2026.12.14.6';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -598,11 +598,33 @@ function kiyas(root) {
     const r = g.rsi;
     const zone = r == null ? '' : r >= 70 ? 'hot' : r <= 30 ? 'cold' : '';
     // Kriptoda güncel fiyat dolar olarak (kendi piyasasındaki fiyat)
-    const px = ['BTC', 'XRP'].includes(id) && g.fiyat > 0 ? `<span class="muted">${num(g.fiyat, g.fiyat >= 100 ? 0 : 4)} $ · </span>` : '';
+    const px = '';
     const rsi = r == null ? '' : `<span class="rsi ${zone}" title="RSI (14 gün)">${px}RSI ${num(r, 0)}${zone === 'hot' ? ' · aşırı alım' : zone === 'cold' ? ' · aşırı satım' : ''}</span>`;
     return `<div class="k-view">${left ? `<span class="k-view-l">${left}</span>` : '<span></span>'}${rsi}</div>`;
   };
   const gorusTarih = M.gorus?.guncelleme ? new Date(M.gorus.guncelleme) : null;
+  // Güncel değer: varlığın kendi piyasasındaki son fiyat ve bir önceki güne göre değişim
+  const AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const nowVal = (id) => {
+    const lastTwo = (pts) => (pts?.length ? [pts[pts.length - 1], pts[pts.length - 2]] : []);
+    const fmt = (v, d) => num(v, d ?? (v >= 1000 ? 0 : v >= 100 ? 2 : v >= 1 ? 2 : 4));
+    const chg = (a, b) => (a && b ? `<span class="${cls(a[1] / b[1] - 1)}">${pct(a[1] / b[1] - 1)}</span>` : '');
+    if (id === 'MEVDUAT') { const d = C.benches.depositInfo; return d?.gross != null ? `brüt %${num(d.gross * 100, 1)} · stopaj %${num((S.settings.depositTax ?? 0.175) * 100, 1)}` : `%${num((d?.net ?? S.settings.deposit) * 100, 0)} yıllık`; }
+    if (id === 'TUFE') {
+      const t = M.raw.TUFE || [], a = t[t.length - 1], m1 = t[t.length - 2], y1 = t[t.length - 13];
+      if (!a || !m1) return '';
+      return `yıllık <b>%${y1 ? num((a[1] / y1[1] - 1) * 100, 1) : '—'}</b> · aylık %${num((a[1] / m1[1] - 1) * 100, 1)} <span class="muted">(${AYLAR[Number(a[0].slice(5, 7)) - 1]})</span>`;
+    }
+    if (id === 'ALTIN' || id === 'GUMUS') {
+      const [a, b] = lastTwo(C.benches[id]), o = (M.raw[id === 'ALTIN' ? 'GOLD' : 'SILVER'] || []).slice(-1)[0];
+      return a ? `<b>${num(a[1], id === 'ALTIN' ? 0 : 2)} ₺</b>/gr${o ? ` · ons ${fmt(o[1])} $` : ''} ${chg(a, b)}` : '';
+    }
+    const bd = BENCHES.find((x) => x.id === id), sid = bd?.need?.[0];
+    const [a, b] = lastTwo(M.raw[sid]);
+    if (!a) return '';
+    const unit = ['USD', 'EUR'].includes(id) ? ' ₺' : bd.need.includes('USDTRY') && !['SPX', 'NDX', 'MSCIW'].includes(id) ? ' $' : '';
+    return `<b>${fmt(a[1])}${unit}</b> ${chg(a, b)}`;
+  };
 
   const t = KIY_TABS.some(([k]) => k === ui.kiyTab) ? ui.kiyTab : 'karne';
   root.append(h(`
@@ -629,6 +651,7 @@ function kiyas(root) {
             <span class="k-name"><span class="sw" style="background:${COLORS[r.id]}"></span>${esc(r.name)}</span>
             <span class="${cls(r.ret)}">${pct(r.ret)}</span>
             <span class="k-res ${ahead ? 'up' : 'down'}"><b>${ahead ? '✓ Önde' : '✗ Geride'}</b><small>${money(Math.abs(tl), ccy, 0)} ${ahead ? 'fazla' : 'eksik'}</small><small>${num(Math.abs(d) * 100, 2)} puan</small></span>
+            ${(() => { const v = nowVal(r.id); return v ? `<span class="k-px">${v}</span>` : ''; })()}
             ${bar(r.ret)}
             ${view(r.id)}
           </div>`;

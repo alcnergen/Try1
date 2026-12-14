@@ -394,3 +394,5 @@ details.fold.card[open] > .y-card { border: 0; padding: 0; margin: 12px 0 0; }
 #ncs { min-width: 0; }
 #ncs .kpis b { font-size: 16px; }
 .hold-gun b { font-weight: 600; }
+.k-px { grid-column: 1 / -1; margin: -3px 0 1px 14px; font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.k-px b { font-weight: 600; color: var(--text2); }
