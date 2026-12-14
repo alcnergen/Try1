@@ -11,7 +11,7 @@ import * as yorum from './yorum.js';
 import { simge } from './simge.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.10';
+export const APP_VERSION = '2026.12.14.11';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -800,7 +800,7 @@ function senaryo(root) {
 }
 
 // ---------- Planım: kullanıcının kendi dağılım planı (tutarlar yalnızca telefonda ve şifreli yedekte durur) ----------
-const PLAN_ETF = [['SMH', 'K_SMH', 'Yarı iletken'], ['IGV', 'K_IGV', 'Yazılım'], ['CIBR', 'K_CIBR', 'Siber güvenlik'], ['NASA', 'K_NASA', 'Uzay'], ['QQQM', 'K_QQQM', 'Nasdaq 100'], ['DRAM', 'K_DRAM', 'Bellek'], ['IBB', 'K_IBB', 'Biyoteknoloji']];
+const PLAN_ETF = [['SMH', 'K_SMH', 'Yarı iletken'], ['IGV', 'K_IGV', 'Yazılım'], ['CIBR', 'K_CIBR', 'Siber güvenlik'], ['NASA', 'K_NASA', 'Uzay'], ['QQQM', 'K_QQQM', 'Nasdaq 100'], ['DRAM', 'K_DRAM', 'Bellek'], ['IBB', 'K_IBB', 'Biyoteknoloji'], ['ANT', 'K_ANT', 'Yapay zeka']];
 const PLAN_VARSAYILAN = { SMH: 35, IGV: 30, CIBR: 20, NASA: 15 };
 const GRAM = 31.1035;
 // Uzun vade senaryosu: yıllık dolar getirileri (kötü / baz / iyi). Baz: kurumların 10 yıllık beklentileri (ABD hisse ~%7,5–7,9 + teknoloji primi; altın ~%5,5)
