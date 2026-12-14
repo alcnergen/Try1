@@ -12,6 +12,7 @@ const P = {
   sepet: '<path d="m15 11-1 9M19 11l-4-7M2 11h20M3.5 11l1.6 7.4a2 2 0 0 0 2 1.6h9.8a2 2 0 0 0 2-1.6l1.7-7.4M4.5 15.5h15M5 11l4-7M9 11l1 9"/>',
   banka: '<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2l8 5H4z"/>',
   dunya: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+  kivilcim: '<path d="M12 3l1.9 5.6L19.5 10.5l-5.6 1.9L12 18l-1.9-5.6L4.5 10.5l5.6-1.9z"/><path d="M19 15v4M17 17h4"/>',
   pasta: '<path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>',
 };
 
@@ -19,7 +20,7 @@ const P = {
 const MAP = {
   PORT: 'pasta',
   SMH: 'chip', SOXX: 'chip', DRAM: 'chip', NVDA: 'chip',
-  IGV: 'kod', CIBR: 'kalkan', NASA: 'roket', IBB: 'dna',
+  IGV: 'kod', ANT: 'kivilcim', CIBR: 'kalkan', NASA: 'roket', IBB: 'dna',
   QQQM: 'grafik', NDX: 'grafik', SPX: 'grafik',
   ALTIN: 'kulce', GUMUS: 'kulce', GOLD: 'kulce', SILVER: 'kulce',
   TUFE: 'sepet', MEVDUAT: 'banka', MSCIW: 'dunya',

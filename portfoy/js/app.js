@@ -4,14 +4,14 @@ import * as track from './track.js';
 import { loadMarket, loadOne, series, benchSeries, BENCHES, liveViews, withHoldings } from './data.js';
 import {
   todayISO, addDays, daysBetween, valueAt, valueAtOrFirst, sortTx, fundState, portfolioHistory, positionAt,
-  netCek, replicate, periodReturn, periodStart, annualize, dailyRate, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch,
+  netCek, replicate, replicateFrom, periodReturn, periodStart, annualize, dailyRate, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch,
 } from './calc.js';
 import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { simge } from './simge.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.9';
+export const APP_VERSION = '2026.12.14.10';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -52,7 +52,7 @@ export function parseNum(s) {
   else if ((s.match(/\./g) || []).length > 1) s = s.replace(/\./g, '');
   return Number(s);
 }
-const COLORS = { PORT: 'var(--s1)', USD: 'var(--s2)', XU100: 'var(--s3)', ALTIN: 'var(--s4)', NDX: 'var(--s5)', DAX: 'var(--s6)', SPX: 'var(--s7)', EUR: 'var(--s8)', N225: 'var(--s9)', MSCIW: 'var(--s10)', MEVDUAT: 'var(--s11)', TUFE: 'var(--s12)', BTC: 'var(--s13)', XRP: 'var(--s14)', GUMUS: 'var(--s15)', SMH: 'var(--s16)', NVDA: 'var(--s17)', IGV: 'var(--s18)', DRAM: 'var(--s19)', NASA: 'var(--s20)', QQQM: 'var(--s21)', CIBR: 'var(--s22)', IBB: 'var(--s23)', COST: 'var(--muted)' };
+const COLORS = { PORT: 'var(--s1)', USD: 'var(--s2)', XU100: 'var(--s3)', ALTIN: 'var(--s4)', NDX: 'var(--s5)', DAX: 'var(--s6)', SPX: 'var(--s7)', EUR: 'var(--s8)', N225: 'var(--s9)', MSCIW: 'var(--s10)', MEVDUAT: 'var(--s11)', TUFE: 'var(--s12)', BTC: 'var(--s13)', XRP: 'var(--s14)', GUMUS: 'var(--s15)', SMH: 'var(--s16)', NVDA: 'var(--s17)', IGV: 'var(--s18)', DRAM: 'var(--s19)', NASA: 'var(--s20)', QQQM: 'var(--s21)', CIBR: 'var(--s22)', IBB: 'var(--s23)', ANT: 'var(--s24)', COST: 'var(--muted)' };
 const FUND_COLORS = ['var(--s1)', 'var(--s7)', 'var(--s3)', 'var(--s5)', 'var(--s6)', 'var(--s8)'];
 const benchName = (id) => {
   if (id !== 'MEVDUAT') return BENCHES.find((b) => b.id === id)?.ad || id;
@@ -558,16 +558,31 @@ function kiyas(root) {
     return { id: b.id, name: benchName(b.id), v, ret: v != null && invested ? v / invested - 1 : null, last: pts[pts.length - 1]?.[0] };
   });
   const rows = all.filter((r) => r.ret != null).sort((a, b) => b.ret - a.ret);
-  const missing = all.filter((r) => r.ret == null);
+  // Verisi portföyden sonra başlayanlar (ör. yeni halka arz): ilk veri gününden beri ayrı kıyaslanır
+  const sonra = all.filter((r) => r.ret == null).map((r) => {
+    const pts = C.benches[r.id];
+    const from = pts?.[0]?.[0];
+    if (!from || from <= start || from > C.asOf) return null;
+    const h0 = [...C.hist].reverse().find((x) => x.date <= from);
+    if (!h0) return null;
+    const v0 = net ? h0.cost + h0.net : h0.value;
+    const R = replicateFrom(C.funds, pts, from, v0, C.asOf);
+    if (!R) return null;
+    const base = conv(v0, from) + R.flows.reduce((t, [d, a]) => t + conv(a, d), 0);
+    if (!(base > 0)) return null;
+    const v = conv(R.v, C.asOf);
+    return { ...r, from, v, ret: v / base - 1, pRet: portVal / base - 1 };
+  }).filter(Boolean);
+  const missing = all.filter((r) => r.ret == null && !sonra.some((x) => x.id === r.id));
   const beat = rows.filter((r) => portRet >= r.ret).length;
   // Ölçek senin getirine göre (en az ±%2, en çok en uç değer): çok uçtaki piyasalar çubuğun ucunda kesilir
   // (soluk uç), böylece sana yakın olanların farkı okunur
   const maxAbs = Math.max(Math.abs(portRet || 0), ...rows.map((r) => Math.abs(r.ret)), 0.0001);
   const scale = Math.min(maxAbs, Math.max(3 * Math.abs(portRet || 0), 0.02));
-  const bar = (r) => {
+  const bar = (r, mk = portRet) => {
     const clip = Math.abs(r) > scale;
     const w = (Math.min(Math.abs(r), scale) / scale) * 50;
-    return `<span class="bar"><span class="zero"></span><span class="${r >= 0 ? 'pos' : 'neg'}${clip ? ' clip' : ''}" style="width:${w.toFixed(1)}%;${r >= 0 ? 'left:50%' : `left:${(50 - w).toFixed(1)}%`}"></span><span class="mark" style="left:${(50 + (Math.max(-scale, Math.min(scale, portRet)) / scale) * 50).toFixed(1)}%"></span></span>`;
+    return `<span class="bar"><span class="zero"></span><span class="${r >= 0 ? 'pos' : 'neg'}${clip ? ' clip' : ''}" style="width:${w.toFixed(1)}%;${r >= 0 ? 'left:50%' : `left:${(50 - w).toFixed(1)}%`}"></span><span class="mark" style="left:${(50 + (Math.max(-scale, Math.min(scale, mk)) / scale) * 50).toFixed(1)}%"></span></span>`;
   };
 
   // Piyasa görüşü: hisselerde analist dağılımı, diğerlerinde teknik gösterge özeti; RSI (14 gün)
@@ -658,8 +673,22 @@ function kiyas(root) {
             ${view(r.id)}
           </div>`;
         }).join('')}
+        ${sonra.length ? `<div class="k-row k-head k-sub" role="row"><span>Sonradan listelenenler</span></div>` : ''}
+        ${sonra.map((r) => {
+          const ahead = r.pRet >= r.ret;
+          const tl = portVal - r.v;
+          return `<div class="k-row" role="row">
+            <span class="k-name">${simge(r.id, COLORS[r.id])}<span class="k-ad">${esc(r.name)}</span></span>
+            <span class="${cls(r.ret)}">${pct(r.ret)}</span>
+            <span class="k-res ${ahead ? 'up' : 'down'}"><b>${ahead ? '✓ Önde' : '✗ Geride'}</b><small>${money(Math.abs(tl), ccy, 0)} ${ahead ? 'fazla' : 'eksik'}</small></span>
+            ${(() => { const v = nowVal(r.id); return v ? `<span class="k-px">${v}</span>` : ''; })()}
+            <span class="k-px">${dTR(r.from)} tarihinden beri · portföyün <b class="${cls(r.pRet)}">${pct(r.pRet)}</b></span>
+            ${bar(r.ret, r.pRet)}
+            ${view(r.id)}
+          </div>`;
+        }).join('')}
       </div>
-      <details class="fold"><summary><h3>Nasıl hesaplanıyor?</h3></summary><p class="muted small">Her alışın tutarı aynı gün o piyasaya yatırılmış gibi hesaplanır. Sağdaki tutar, paranı o piyasaya yatırsaydın bugün olacak değere göre portföyünün kaç TL fazla ya da eksik olduğudur (fiyat değil). Çubuktaki mavi çizgi senin getirin, ince gri çizgi sıfır; ucu soluk çubuklar ölçeğe sığmayacak kadar uçta. Yabancı borsalar TL'ye çevrilmiş haliyle (kur etkisi dahil) karşılaştırılır.${C.cpiEst && C.cpiEst < C.today ? ` Enflasyonun ${dTR(C.cpiEst).slice(3)} sonrası, son 3 ayın ortalamasıyla tahmin edilir.` : ''}${net ? ' Portföyün stopaj sonrası, kıyaslar vergisiz alınmıştır.' : ''}</p></details>
+      <details class="fold"><summary><h3>Nasıl hesaplanıyor?</h3></summary><p class="muted small">Her alışın tutarı aynı gün o piyasaya yatırılmış gibi hesaplanır. Sağdaki tutar, paranı o piyasaya yatırsaydın bugün olacak değere göre portföyünün kaç TL fazla ya da eksik olduğudur (fiyat değil). Çubuktaki mavi çizgi senin getirin, ince gri çizgi sıfır; ucu soluk çubuklar ölçeğe sığmayacak kadar uçta. Yabancı borsalar TL'ye çevrilmiş haliyle (kur etkisi dahil) karşılaştırılır. Portföyünün dağılımını değiştirmen (bir fonu satıp başka bir şey alman) kıyası sıfırlamaz: satış o piyasadan çıkış, alış giriş sayılır ve ikisi birbirini götürür; kıyas yine ilk alıştan beri sürer. Portföyden sonra listelenen varlıklarda (ör. halka arz) kıyas ilk işlem gününden başlar: o günkü portföy değerinin tamamı o varlığa geçirilmiş gibi hesaplanır ve senin getirin de aynı günden ölçülür; bunlar skora katılmaz.${C.cpiEst && C.cpiEst < C.today ? ` Enflasyonun ${dTR(C.cpiEst).slice(3)} sonrası, son 3 ayın ortalamasıyla tahmin edilir.` : ''}${net ? ' Portföyün stopaj sonrası, kıyaslar vergisiz alınmıştır.' : ''}</p></details>
       ${gorusTarih ? `<details class="fold"><summary><h3>Analist satırları ne anlatıyor?</h3></summary><p class="muted small">Görüş satırları: NVIDIA'da analistlerin kendisi için verdiği al/tut/sat sayıları; endeks ve ETF'lerde içindeki hisselerin analist dağılımlarının ağırlıklı ortalaması (S&P 500, Nasdaq 100, DAX, Nikkei, BIST 100: üyeler, piyasa değeri ağırlıklı; SMH: SOX yarı iletken endeksi; IGV: ABD'nin en büyük 40 yazılım şirketi; DRAM: Micron, Samsung, SK Hynix, Seagate eşit ağırlık; NASA: fonun günlük içerik listesindeki ABD hisseleri). Hedef: analistlerin 12 aylık ortalama hedef fiyatı; endeks ve ETF'lerde (≈) içindeki hisselerin hedeflerinden çıkan ağırlıklı farkın bugünkü fiyata uygulanmasıyla bulunur (endekslerde puan). Yüzde farkı görmek için hedefe dokunun. Analistler genelde "al"a yatkındır; asıl bilgi zaman içindeki değişimdedir. ${(() => { const low = rows.map((r) => [r, M.gorus?.varliklar?.[BENCHES.find((b) => b.id === r.id)?.need?.[0]]?.icerik]).filter(([, c]) => c && c.kapsam < 0.9); return low.length ? ` * Analist görüşü olan hisseler fonun yalnızca bir kısmını oluşturuyor: ${low.map(([r, c]) => `${esc(r.name)} %${num(c.kapsam * 100, 0)}`).join(', ')}.` : ''; })()} Döviz, emtia ve kriptoda analist dağılımı yoktur; teknik özet TradingView'in günlük gösterge özetidir (hareketli ortalamalar ve osilatörler, uzman görüşü değildir). RSI 14 günlüktür: 70 üstü aşırı alım, 30 altı aşırı satım bölgesi sayılır. Göstergeler varlığın kendi piyasasındaki fiyata göredir (ör. altında ons $). Kısa vadeli sinyallerdir, yatırım tavsiyesi değildir.</p></details><p class="muted small foot">Görüşler: ${dTR(gorusTarih.toISOString().slice(0, 10))} ${hhmm(gorusTarih)} · <button type="button" class="link" id="gyenile">↻ Yenile</button></p>` : ''}` : '<p>Kıyas verisi henüz yok. Veriler her gün otomatik çekilir; ilk çekimden sonra burada görünür.</p>'}
       ${missing.length ? `<p class="muted small">Verisi olmayan: ${missing.map((r) => esc(r.name)).join(', ')}</p>` : ''}
     </section>`}
