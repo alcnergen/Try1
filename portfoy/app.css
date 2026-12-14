@@ -346,7 +346,7 @@ ul.plain li { margin: 4px 0; font-size: 14.5px; line-height: 1.4; }
 .tbl.ret td:first-child { white-space: nowrap; min-width: 0; max-width: none; }
 
 /* Alt menü: 6 sekme */
-.tabbar { grid-template-columns: repeat(6, 1fr); }
+.tabbar { grid-template-columns: repeat(7, 1fr); }
 .tabbar button { font-size: 10.5px; min-width: 0; }
 .tabbar button span { padding: 2px 12px; }
 @media (max-width: 360px) { .tabbar button { font-size: 10px; letter-spacing: -.01em; } .tabbar button span { padding: 2px 9px; } }
@@ -408,3 +408,22 @@ details.fold.card[open] > .y-card { border: 0; padding: 0; margin: 12px 0 0; }
 .hold .name { margin-left: 29px; }
 .k-sub { padding-top: 14px; }
 .k-sub span { grid-column: 1 / -1; }
+/* Agent */
+.ag-t { width: 100%; }
+.ag-t td:first-child { white-space: nowrap; }
+.ag-t td:not(:first-child) { text-align: right; }
+.ag-t td span.small { display: block; font-size: 11px; white-space: nowrap; }
+.ag-t .ag-alt td { font-size: 13px; color: var(--text2); }
+.ag-t .ag-alt td:first-child { padding-left: 10px; }
+.ag-t .simge { width: 18px; height: 18px; margin-right: 6px; vertical-align: -4px; font-size: 10px; }
+.ag-t .simge svg { width: 12px; height: 12px; }
+.ag-adim { margin: 10px 0 12px; padding-left: 18px; }
+.ag-adim li { margin: 3px 0; }
+.ag-rapor { font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.ag-rapor h3 { margin: 14px 0 4px; font-size: 14px; }
+.ag-rapor ul { margin: 4px 0; padding-left: 18px; }
+.ag-rapor li { margin: 3px 0; }
+.ag-rapor p { margin: 6px 0; }
+.ag-kay ul { margin: 4px 0; padding-left: 18px; font-size: 12px; }
+.ag-kay a { color: var(--accent); overflow-wrap: anywhere; }
+.ag-eski summary h3 { font-size: 14px; }
