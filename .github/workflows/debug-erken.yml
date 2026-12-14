@@ -15,15 +15,17 @@ jobs:
           const page = await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36', Accept: 'text/html' } });
           for (const m of new Set(page.match(/[A-Za-z0-9/._-]*\.aspx\/[A-Za-z]+|\/api\/[A-Za-z0-9/._-]+|https?:\/\/[^"' ]+\.js|Bank(Sells|Buys)Price/g) || [])) console.log('  ', m);
           await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-detay.aspx/FundRiskData', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', Origin: 'https://www.yapikredi.com.tr', Referer: 'https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1' }, body: JSON.stringify({ fundCode: 'YFBL1' }) });
-          const srcs = [...new Set([...page.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => new URL(m[1], 'https://www.yapikredi.com.tr/').href))];
-          console.log('scripts', srcs.length);
-          const hits = new Set();
-          for (const u of srcs) {
-            if (!u.includes('yapikredi.com.tr')) continue;
-            let t = ''; try { t = await (await fetch(u, { signal: AbortSignal.timeout(20000) })).text(); } catch { continue; }
-            for (const m of t.match(/["'`][^"'`]{0,40}api\/yatirimci[^"'`]{0,120}["'`]|["'`][^"'`]*[Ff]und[A-Za-z]*(Price|Detail|Info|Data)[^"'`]{0,80}["'`]/g) || []) hits.add(u.split('/').pop().slice(0, 40) + '  ' + m);
-            const k = t.search(/api\/yatirimci\/funds/); if (k >= 0) console.log('CTX', u.split('/').pop().slice(0, 40), t.slice(Math.max(0, k - 600), k + 900).replace(/\s+/g, ' '));
+          console.log('srcs', [...page.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => m[1]).join(' | ').slice(0, 1500));
+          console.log('hosts', [...new Set(page.match(/https?:\/\/[a-z0-9.-]+/gi) || [])].join(' '));
+          console.log('next', /__NEXT_DATA__|self\.__next_f/.test(page), 'nuxt', /__NUXT__/.test(page));
+          for (const ep of ['prices', 'price-history', 'performance', 'detail', 'details', 'info', 'summary', 'returns', 'chart', 'history', 'yield', 'yields', 'value', 'values', 'nav', 'unit-price']) {
+            const r = await fetch(`https://www.yapikredi.com.tr/api/yatirimci/funds/YFBL1/${ep}`, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+            const t = r ? await r.text() : ''; console.log(ep, r?.status, t.length < 5000 ? t.slice(0, 600) : '');
           }
-          for (const x of hits) console.log('  ', x.slice(0, 300));
+          for (const u of ['https://www.yapikredi.com.tr/api/yatirimci/funds', 'https://www.yapikredi.com.tr/api/yatirimci/funds/list', 'https://www.yapikredi.com.tr/api/yatirimci/fund-prices', 'https://www.yapikredi.com.tr/api/yatirimci/funds/prices']) {
+            const r = await fetch(u, { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15000) }).catch(() => null);
+            const t = r ? await r.text() : ''; console.log(u, r?.status, t.length, (t.trim().startsWith('[') || t.trim().startsWith('{')) ? t.slice(0, 800) : '');
+          }
+          console.log('around', [...page.matchAll(/.{0,200}YFBL1.{0,200}/g)].slice(0, 6).map((m) => m[0].replace(/\s+/g, ' ')).join('\n'));
           JS
           node p.mjs
