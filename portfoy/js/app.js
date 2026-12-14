@@ -10,7 +10,7 @@ import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.4';
+export const APP_VERSION = '2026.12.14.5';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -308,7 +308,7 @@ function ozet(root) {
     const stale = !p || daysBetween(p[0], C.today) > 4;
     const gp = s.cost > 0 ? s.gross / s.cost : null;
     const card = h(`<button class="hold" data-code="${esc(f.code)}">
-      <div class="row between"><b class="code">${esc(f.code)}</b><span class="hold-gun ${cls(dTL ?? dch)}">${dTL != null ? `<b>${signMoney(dTL, 'TRY', 0)}</b> · ` : ''}${pct(dch)}${p ? `<span class="muted small"> ${dTR(p[0]).slice(0, 5)}</span>` : ''}</span></div>
+      <div class="row between"><b class="code">${esc(f.code)}</b><span class="hold-gun ${cls(dTL ?? dch)}">${dTL != null ? `<b>${signMoney(dTL, 'TRY', 0)}</b> · ` : ''}${pct(dch)}</span></div>
       <div class="name">${esc(fundName(f.code))}</div>
       <div class="grid3">
         <div><span class="label">Fiyat</span>${fmtPrice(p?.[1], f.code)}${stale ? ' <span class="warn" title="Fiyat güncel değil">⚠︎</span>' : ''}<span class="muted small">${p ? dTR(p[0]) : 'veri yok'}</span></div>
