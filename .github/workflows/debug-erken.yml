@@ -15,7 +15,15 @@ jobs:
           const page = await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36', Accept: 'text/html' } });
           for (const m of new Set(page.match(/[A-Za-z0-9/._-]*\.aspx\/[A-Za-z]+|\/api\/[A-Za-z0-9/._-]+|https?:\/\/[^"' ]+\.js|Bank(Sells|Buys)Price/g) || [])) console.log('  ', m);
           await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-detay.aspx/FundRiskData', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', Origin: 'https://www.yapikredi.com.tr', Referer: 'https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1' }, body: JSON.stringify({ fundCode: 'YFBL1' }) });
-          const txt = page.replace(/<script[\s\S]*?<\/script>/gi, (m) => (/fiyat|price/i.test(m) ? m : '')).replace(/\s+/g, ' ');
-          for (const re of [/.{0,160}2[,.]03\d{2,6}.{0,160}/g, /.{0,120}(fiyat|Price)[^a-z].{0,200}/gi, /\/api\/[A-Za-z0-9\/._${}-]+/g]) { const ms = [...new Set(txt.match(re) || [])].slice(0, 12); console.log('== ' + re); for (const x of ms) console.log('  ', x.slice(0, 400)); }
+          const srcs = [...new Set([...page.matchAll(/<script[^>]+src=["']([^"']+)["']/gi)].map((m) => new URL(m[1], 'https://www.yapikredi.com.tr/').href))];
+          console.log('scripts', srcs.length);
+          const hits = new Set();
+          for (const u of srcs) {
+            if (!u.includes('yapikredi.com.tr')) continue;
+            let t = ''; try { t = await (await fetch(u, { signal: AbortSignal.timeout(20000) })).text(); } catch { continue; }
+            for (const m of t.match(/["'`][^"'`]{0,40}api\/yatirimci[^"'`]{0,120}["'`]|["'`][^"'`]*[Ff]und[A-Za-z]*(Price|Detail|Info|Data)[^"'`]{0,80}["'`]/g) || []) hits.add(u.split('/').pop().slice(0, 40) + '  ' + m);
+            const k = t.search(/api\/yatirimci\/funds/); if (k >= 0) console.log('CTX', u.split('/').pop().slice(0, 40), t.slice(Math.max(0, k - 600), k + 900).replace(/\s+/g, ' '));
+          }
+          for (const x of hits) console.log('  ', x.slice(0, 300));
           JS
           node p.mjs
