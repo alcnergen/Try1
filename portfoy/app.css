@@ -408,3 +408,82 @@ details.fold.card[open] > .y-card { border: 0; padding: 0; margin: 12px 0 0; }
 .hold .name { margin-left: 29px; }
 .k-sub { padding-top: 14px; }
 .k-sub span { grid-column: 1 / -1; }
+
+/* ================= Cam görünümü (varsayılan; Ayarlar → Görünüm → Klasik ile kapanır) =================
+   Renkli, yumuşak bir arka plan üstünde yarı saydam (biraz opak) kartlar; üst çubuk, alt menü ve
+   alt sayfalar arkadakini bulanıklaştırır. Kartlar bulanıklık kullanmaz: arkalarında yalnızca degrade
+   olduğu için görünüm aynı kalır, telefon da yorulmaz. */
+:root.cam {
+  --bg: #eef1f8;
+  --card: #f9fafd; /* yapışkan tablo hücreleri ve opak yüzeyler: camın degrade üstündeki ortalama rengi */
+  --glass: rgb(255 255 255 / .74);
+  --glass-strong: rgb(248 249 254 / .88);
+  --glass-line: rgb(255 255 255 / .75);
+  --glass-edge: inset 0 1px 0 rgb(255 255 255 / .9);
+  --shadow: 0 1px 2px rgb(20 30 70 / .05), 0 8px 28px rgb(40 60 140 / .09);
+  --tint: rgb(20 40 100 / .045);
+  --line: rgb(20 30 70 / .09);
+  --seg-on: rgb(255 255 255 / .95);
+  --mesh: radial-gradient(70% 50% at 0% 0%, rgb(110 150 255 / .38), transparent 70%),
+          radial-gradient(60% 45% at 100% 12%, rgb(185 130 255 / .3), transparent 70%),
+          radial-gradient(70% 50% at 30% 100%, rgb(60 200 180 / .26), transparent 70%),
+          radial-gradient(55% 40% at 100% 85%, rgb(255 170 120 / .2), transparent 70%);
+}
+@media (prefers-color-scheme: dark) {
+  :root.cam:not([data-theme="light"]) {
+    --bg: #05060b;
+    --card: #14161d;
+    --glass: rgb(32 35 46 / .62);
+    --glass-strong: rgb(22 24 32 / .88);
+    --glass-line: rgb(255 255 255 / .09);
+    --glass-edge: inset 0 1px 0 rgb(255 255 255 / .07);
+    --shadow: 0 10px 30px rgb(0 0 0 / .35);
+    --tint: rgb(255 255 255 / .055);
+    --line: rgb(255 255 255 / .09);
+    --seg-on: rgb(255 255 255 / .16);
+    --mesh: radial-gradient(70% 50% at 0% 0%, rgb(50 90 230 / .4), transparent 70%),
+            radial-gradient(60% 45% at 100% 15%, rgb(140 60 220 / .3), transparent 70%),
+            radial-gradient(70% 50% at 30% 100%, rgb(0 150 140 / .28), transparent 70%),
+            radial-gradient(55% 40% at 100% 85%, rgb(220 100 60 / .16), transparent 70%);
+  }
+}
+:root.cam[data-theme="dark"] {
+  --bg: #05060b; --card: #14161d; --glass: rgb(32 35 46 / .62); --glass-strong: rgb(22 24 32 / .88);
+  --glass-line: rgb(255 255 255 / .09); --glass-edge: inset 0 1px 0 rgb(255 255 255 / .07); --shadow: 0 10px 30px rgb(0 0 0 / .35);
+  --tint: rgb(255 255 255 / .055); --line: rgb(255 255 255 / .09); --seg-on: rgb(255 255 255 / .16);
+  --mesh: radial-gradient(70% 50% at 0% 0%, rgb(50 90 230 / .4), transparent 70%), radial-gradient(60% 45% at 100% 15%, rgb(140 60 220 / .3), transparent 70%), radial-gradient(70% 50% at 30% 100%, rgb(0 150 140 / .28), transparent 70%), radial-gradient(55% 40% at 100% 85%, rgb(220 100 60 / .16), transparent 70%);
+}
+/* Sabit degrade zemin (iOS'ta background-attachment: fixed çalışmadığı için ayrı katman) */
+.cam body::before { content: ""; position: fixed; inset: 0; z-index: -1; background: var(--mesh), var(--bg); pointer-events: none; }
+.cam body { background: var(--bg); padding-bottom: calc(92px + env(safe-area-inset-bottom)); }
+.cam .card { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), var(--shadow); border-radius: 22px; }
+.cam .card.notice { border: 1px solid color-mix(in srgb, var(--warn) 40%, transparent); }
+.cam .top { background: var(--glass-strong); border-bottom: 1px solid var(--glass-line); backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); }
+.cam .icon { background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--glass-edge), 0 2px 8px rgb(0 0 0 / .06); }
+/* Alt menü: yüzen cam kapsül */
+.cam .tabbar {
+  left: 10px; right: 10px; bottom: calc(6px + env(safe-area-inset-bottom) * .55); max-width: 620px; margin: 0 auto;
+  padding: 3px 4px; border-radius: 30px; border: 1px solid var(--glass-line);
+  background: var(--glass-strong); backdrop-filter: blur(28px) saturate(190%); -webkit-backdrop-filter: blur(28px) saturate(190%);
+  box-shadow: var(--glass-edge), 0 10px 34px rgb(0 0 0 / .16);
+}
+.cam .tabbar button { padding: 6px 0 5px; }
+.cam .toast { bottom: calc(96px + env(safe-area-inset-bottom)); }
+/* Bölüm seçiciler ve çipler */
+.cam .seg { background: var(--tint); border: 1px solid var(--glass-line); border-radius: 12px; }
+.cam .seg button, .cam .seg label { border-radius: 9px; }
+.cam .seg button.on, .cam .seg label:has(input:checked) { background: var(--seg-on); box-shadow: var(--glass-edge), 0 2px 8px rgb(0 0 0 / .1); }
+.cam .chips button { background: var(--glass); border-color: var(--glass-line); }
+.cam .chips button.on { background: color-mix(in srgb, var(--accent) 14%, var(--glass)); border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.cam .kpis > div { background: var(--tint); border: 1px solid color-mix(in srgb, var(--glass-line) 60%, transparent); border-radius: 14px; }
+/* Düğmeler: hafif parlak */
+.cam .btn:not(.ghost) { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent)); border-color: transparent; box-shadow: inset 0 1px 0 rgb(255 255 255 / .3), 0 4px 14px color-mix(in srgb, var(--accent) 32%, transparent); border-radius: 12px; }
+.cam .btn.ghost { background: var(--glass); border-color: var(--glass-line); border-radius: 12px; }
+.cam .btn.ghost.danger { color: var(--down); }
+/* Alt sayfalar */
+.cam dialog.sheet { background: var(--glass-strong); backdrop-filter: blur(30px) saturate(180%); -webkit-backdrop-filter: blur(30px) saturate(180%); border-top: 1px solid var(--glass-line); border-radius: 24px 24px 0 0; box-shadow: var(--glass-edge); }
+.cam .sheet-head { background: var(--glass-strong); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-bottom-color: var(--line); }
+.cam dialog.sheet::backdrop { background: rgb(10 15 35 / .32); }
+/* Yana kayan tablolarda sabit ilk sütun: neredeyse opak, alttan kayan rakamlar okunmaz */
+.cam .tbl th:first-child, .cam .tbl td:first-child { background: color-mix(in srgb, var(--card) 90%, transparent); }
+.cam dialog.sheet .tbl th:first-child, .cam dialog.sheet .tbl td:first-child { background: var(--card); }

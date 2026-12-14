@@ -11,7 +11,7 @@ import * as yorum from './yorum.js';
 import { simge } from './simge.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.14';
+export const APP_VERSION = '2026.12.14.15';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -1737,6 +1737,8 @@ function settings() {
         <div class="row gap wrap"><button class="btn small" type="button" id="bknow">Şimdi yedekle</button>${c.gistId ? `<a class="btn small ghost" href="https://gist.github.com/${esc(c.gistId)}/revisions" target="_blank" rel="noopener">Yedek geçmişi</a>` : ''}<button class="btn small ghost" type="button" id="bkres">Geri yükle</button><button class="btn small ghost danger" type="button" id="bkoff">Kapat</button></div>`;
     })()}
     </div>
+    <h3>Görünüm</h3>
+    <div class="seg" role="group" aria-label="Görünüm"><button type="button" data-gor="cam" class="${document.documentElement.classList.contains('cam') ? 'on' : ''}">Cam</button><button type="button" data-gor="klasik" class="${document.documentElement.classList.contains('cam') ? '' : 'on'}">Klasik</button></div>
     <h3>Bağlantı</h3>
     <div class="row gap wrap"><button class="btn small" type="button" data-paste>Aktarım / düzeltme bağlantısını yapıştır</button></div>
     <h3>Ayarlar</h3>
@@ -1767,6 +1769,12 @@ function settings() {
     <button class="btn ghost danger small" type="button" id="reset">Tüm verileri sil</button>
     <p class="muted small" style="margin-top:14px">Sürüm ${APP_VERSION}</p>`);
   const dlg = sheet('Ayarlar', body);
+  dlg.querySelectorAll('[data-gor]').forEach((b) => (b.onclick = () => {
+    const cam = b.dataset.gor === 'cam';
+    document.documentElement.classList.toggle('cam', cam);
+    try { cam ? localStorage.removeItem('portfoy.gorunum') : localStorage.setItem('portfoy.gorunum', 'klasik'); } catch { /* özel mod */ }
+    dlg.querySelectorAll('[data-gor]').forEach((x) => x.classList.toggle('on', x === b));
+  }));
   dlg.querySelector('#st').onsubmit = (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
