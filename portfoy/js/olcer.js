@@ -9,6 +9,7 @@ export const OLCER_ETF = [
   { kod: 'IGV', tv: 'CBOE:IGV', gorus: 'K_IGV', ad: 'Yazılım' },
   { kod: 'NASA', tv: 'AMEX:NASA', gorus: 'K_NASA', ad: 'Uzay' },
   { kod: 'CIBR', tv: 'NASDAQ:CIBR', gorus: 'K_CIBR', ad: 'Siber güvenlik' },
+  { kod: 'IBB', tv: 'NASDAQ:IBB', gorus: 'K_IBB', ad: 'Biyoteknoloji' },
 ];
 export const OLCER_SCAN = {
   america: [...OLCER_ETF.map((e) => e.tv), 'SP:SPX'],
