@@ -11,7 +11,7 @@ import * as yorum from './yorum.js';
 import { simge } from './simge.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.8';
+export const APP_VERSION = '2026.12.14.9';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -652,7 +652,7 @@ function kiyas(root) {
           return `<div class="k-row" role="row">
             <span class="k-name">${simge(r.id, COLORS[r.id])}<span class="k-ad">${esc(r.name)}</span></span>
             <span class="${cls(r.ret)}">${pct(r.ret)}</span>
-            <span class="k-res ${ahead ? 'up' : 'down'}"><b>${ahead ? '✓ Önde' : '✗ Geride'}</b><small>${money(Math.abs(tl), ccy, 0)} ${ahead ? 'fazla' : 'eksik'}</small><small>${num(Math.abs(d) * 100, 2)} puan</small></span>
+            <span class="k-res ${ahead ? 'up' : 'down'}"><b>${ahead ? '✓ Önde' : '✗ Geride'}</b><small>${money(Math.abs(tl), ccy, 0)} ${ahead ? 'fazla' : 'eksik'}</small></span>
             ${(() => { const v = nowVal(r.id); return v ? `<span class="k-px">${v}</span>` : ''; })()}
             ${bar(r.ret)}
             ${view(r.id)}
