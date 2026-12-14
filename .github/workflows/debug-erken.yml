@@ -4,10 +4,18 @@ jobs:
   d:
     runs-on: ubuntu-latest
     steps:
-      - name: ykb
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: probe
         run: |
           set +e
-          curl -sL -o /tmp/y.html -w "%{http_code} %{url_effective}\n" -A "Mozilla/5.0" https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1
-          grep -o -i -E "[a-z0-9/._-]*\.aspx/[A-Za-z]+|/api/[A-Za-z0-9/._-]+|BankSellsPrice|BankBuysPrice" /tmp/y.html | sort -u | head -40
-          grep -o -E "src=\"[^\"]+\.js[^\"]*\"" /tmp/y.html | head -30
-          curl -s -X POST -w "\n%{http_code}\n" -H 'Content-Type: application/json; charset=UTF-8' -H 'X-Requested-With: XMLHttpRequest' -H 'Origin: https://www.yapikredi.com.tr' -A "Mozilla/5.0" https://www.yapikredi.com.tr/yatirimci-kosesi/fon-detay.aspx/FundRiskData -d '{"fundCode":"YFBL1"}' | head -c 600
+          curl -sv -m 20 -o /dev/null https://www.yapikredi.com.tr/ 2>&1 | grep -E "^\* (Connected|Trying|SSL|.*error|.*fail)|^< HTTP" | head
+          cat > p.mjs <<'JS'
+          const tryF = async (u, o = {}) => { try { const r = await fetch(u, { redirect: 'follow', ...o, signal: AbortSignal.timeout(20000) }); const t = await r.text(); console.log(r.status, r.url, t.length); return t; } catch (e) { console.log('ERR', u, e.cause?.code || e.message); return ''; } };
+          const page = await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1', { headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131 Safari/537.36', Accept: 'text/html' } });
+          for (const m of new Set(page.match(/[A-Za-z0-9/._-]*\.aspx\/[A-Za-z]+|\/api\/[A-Za-z0-9/._-]+|https?:\/\/[^"' ]+\.js|Bank(Sells|Buys)Price/g) || [])) console.log('  ', m);
+          await tryF('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-detay.aspx/FundRiskData', { method: 'POST', headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', Origin: 'https://www.yapikredi.com.tr', Referer: 'https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1' }, body: JSON.stringify({ fundCode: 'YFBL1' }) });
+          const yp = await tryF('https://www.yapikrediportfoy.com.tr/', { headers: { 'User-Agent': 'Mozilla/5.0' } });
+          for (const m of new Set(yp.match(/\/api\/[A-Za-z0-9/._-]+|[A-Za-z0-9/._-]*fiyat[A-Za-z0-9/._-]*/gi) || [])) console.log('  yp', m);
+          JS
+          node p.mjs
