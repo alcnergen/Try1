@@ -71,19 +71,33 @@ export const nextBizDay = (isoDate) => {
 };
 const same = (a, b) => Math.abs(Number(a) - Number(b)) < 5e-7;
 
-// Yapı Kredi: BankBuysPrice = bir önceki fiyat, BankSellsPrice = en yeni fiyat
-export function ykbEarly(fund, lastDate, lastPrice) {
-  const sells = Number(fund?.BankSellsPrice), buys = Number(fund?.BankBuysPrice);
-  if (!(sells > 0) || same(sells, lastPrice)) return []; // yeni bilgi yok
-  return same(buys, lastPrice) ? [[nextBizDay(lastDate), sells]] : []; // eşleşmiyorsa tarihi bilinemez, yazma
+// Yapı Kredi (Aralık 2026'dan itibaren yeni site): fon listesi her fon için tarihsiz tek bir "güncel" fiyat verir.
+// Tarih doğrulanamadığı için yalnızca her gün artan (para piyasası benzeri) fonlarda, fiyat son TEFAS fiyatından
+// makul ölçüde yüksekse ve son fiyatlardan biriyle aynı değilse ertesi iş gününün fiyatı sayılır.
+export const trNum = (v) => { const t = String(v ?? '').replace(/[^\d,.-]/g, ''); return t ? Number(t.replace(/\./g, '').replace(',', '.')) : NaN; };
+export function ykbEarly(price, points) {
+  const last = points?.[points.length - 1];
+  if (!last || !(price > 0)) return [];
+  const son = points.slice(-11);
+  if (son.length < 6 || !son.every((p, i) => i === 0 || p[1] > son[i - 1][1])) return [];
+  const ort = (son[son.length - 1][1] / son[0][1]) ** (1 / (son.length - 1)) - 1;
+  const r = price / last[1] - 1;
+  if (!(r > 0) || r > Math.max(4 * ort, 0.002)) return [];
+  if (points.slice(-30).some((p) => same(p[1], price))) return [];
+  return [[nextBizDay(last[0]), price]];
 }
-async function ykb(code) {
-  const res = await fetchRetry('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-detay.aspx/FundRiskData', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json; charset=UTF-8', Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest', Origin: 'https://www.yapikredi.com.tr', Referer: `https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/${code}` },
-    body: JSON.stringify({ fundCode: code }),
-  });
-  return (await res.json())?.d?.Data?.FundList?.[0];
+let ykbListe = null;
+async function ykbFiyat(code) {
+  if (!ykbListe) {
+    const m = new Map();
+    for (let page = 1, count = 1; page <= count && page <= 20; page++) {
+      const j = await (await fetchRetry(`https://www.yapikredi.com.tr/api/yatirimci/funds?page=${page}`, { headers: { Accept: 'application/json' } })).json();
+      count = Number(j?.pageCount) || 1;
+      for (const f of j?.funds || []) m.set(String(f.code).split('/')[0].trim(), trNum(f.price));
+    }
+    ykbListe = m;
+  }
+  return ykbListe.get(code);
 }
 
 // Garanti BBVA Portföy: 1000'e endeksli günlük seri + son birim fiyat. Seri fiyatı hesaplandığı günle tarihler
@@ -114,7 +128,7 @@ async function garanti(code, from, to) {
 async function earlyPrices(entry, s) {
   const last = s.points[s.points.length - 1];
   if (!last || !entry.erken) return [];
-  if (entry.erken === 'ykb') return ykbEarly(await ykb(entry.ykbKod || entry.kod), last[0], last[1]);
+  if (entry.erken === 'ykb') return ykbEarly(await ykbFiyat(entry.ykbKod || entry.kod), s.points);
   if (entry.erken === 'garanti') {
     const from = iso(new Date(Date.parse(last[0]) - 10 * 864e5)), to = iso(new Date(Date.now() + 10 * 864e5));
     const g = await garanti(entry.garantiKod || entry.tefas || entry.kod, from, to);
