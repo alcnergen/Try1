@@ -8,9 +8,10 @@ import {
 } from './calc.js';
 import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
+import { simge } from './simge.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.6';
+export const APP_VERSION = '2026.12.14.7';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -58,6 +59,7 @@ const benchName = (id) => {
   const d = C?.benches?.depositInfo;
   return d?.auto ? `Mevduat (TCMB faizi, net %${num(d.net * 100, 1)})` : `Mevduat (%${num((d?.net ?? S.settings.deposit) * 100, 0)} yıllık)`;
 };
+const fundSimge = (f) => simge(f.code, COLORS[f.code] || FUND_COLORS[Math.max(0, S.funds.findIndex((x) => x.code === f.code)) % FUND_COLORS.length], { ad: fundName(f.code), tur: assetKind(f.code) });
 const fundName = (code) => S.funds.find((f) => f.code === code)?.name || M.names[code] || code;
 
 // ---------- Hesaplama ----------
@@ -308,7 +310,7 @@ function ozet(root) {
     const stale = !p || daysBetween(p[0], C.today) > 4;
     const gp = s.cost > 0 ? s.gross / s.cost : null;
     const card = h(`<button class="hold" data-code="${esc(f.code)}">
-      <div class="row between"><b class="code">${esc(f.code)}</b><span class="hold-gun ${cls(dTL ?? dch)}">${dTL != null ? `<b>${signMoney(dTL, 'TRY', 0)}</b> · ` : ''}${pct(dch)}</span></div>
+      <div class="row between"><b class="code">${fundSimge(f)}${esc(f.code)}</b><span class="hold-gun ${cls(dTL ?? dch)}">${dTL != null ? `<b>${signMoney(dTL, 'TRY', 0)}</b> · ` : ''}${pct(dch)}</span></div>
       <div class="name">${esc(fundName(f.code))}</div>
       <div class="grid3">
         <div><span class="label">Fiyat</span>${fmtPrice(p?.[1], f.code)}${stale ? ' <span class="warn" title="Fiyat güncel değil">⚠︎</span>' : ''}<span class="muted small">${p ? dTR(p[0]) : 'veri yok'}</span></div>
@@ -417,7 +419,7 @@ function fonlar(root) {
     const r1 = periodReturn(pts, periodStart('1Y', C.today), C.today);
     const ra = periodReturn(pts, periodStart('1A', C.today), C.today);
     list.append(h(`<button class="hold" data-code="${esc(f.code)}">
-      <div class="row between"><b class="code">${esc(f.code)} <span class="tag">${KIND_LABEL[assetKind(f.code)] || 'Fon'}${f.ccy !== 'TRY' ? ' · ' + f.ccy : ''}</span></b><span class="muted small">${last ? dTR(last[0]) : 'veri yok'}</span></div>
+      <div class="row between"><b class="code">${fundSimge(f)}${esc(f.code)} <span class="tag">${KIND_LABEL[assetKind(f.code)] || 'Fon'}${f.ccy !== 'TRY' ? ' · ' + f.ccy : ''}</span></b><span class="muted small">${last ? dTR(last[0]) : 'veri yok'}</span></div>
       <div class="name">${esc(fundName(f.code))}</div>
       <div class="grid3">
         <div><span class="label">Fiyat</span>${fmtPrice(last?.[1], f.code)}</div>
@@ -648,7 +650,7 @@ function kiyas(root) {
           const ahead = d >= 0;
           const tl = portVal - r.v;
           return `<div class="k-row" role="row">
-            <span class="k-name"><span class="sw" style="background:${COLORS[r.id]}"></span>${esc(r.name)}</span>
+            <span class="k-name">${simge(r.id, COLORS[r.id])}<span class="k-ad">${esc(r.name)}</span></span>
             <span class="${cls(r.ret)}">${pct(r.ret)}</span>
             <span class="k-res ${ahead ? 'up' : 'down'}"><b>${ahead ? '✓ Önde' : '✗ Geride'}</b><small>${money(Math.abs(tl), ccy, 0)} ${ahead ? 'fazla' : 'eksik'}</small><small>${num(Math.abs(d) * 100, 2)} puan</small></span>
             ${(() => { const v = nowVal(r.id); return v ? `<span class="k-px">${v}</span>` : ''; })()}
