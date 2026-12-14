@@ -9,16 +9,15 @@ import {
 import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { simge } from './simge.js';
-import * as agent from './agent.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.13';
+export const APP_VERSION = '2026.12.14.14';
 
 // ---------- Durum ----------
 let S = store.load();
 let M = { raw: {}, names: {}, index: null, errors: [] };
 let C = null; // hesaplanmış değerler
-let tab = location.hash.match(/^#(ozet|fonlar|kiyas|senaryo|yorum|agent|diger)$/)?.[1] || 'ozet';
+let tab = location.hash.match(/^#(ozet|fonlar|kiyas|senaryo|yorum|diger)$/)?.[1] || 'ozet';
 const ui = { ozetRange: 'ALL', fundRange: '1Y', cmpRange: '1Y', cmpCcy: null, histAll: false, otherDate: null, otherCcy: 'TRY', senTab: 'dagilim', faizSen: 1 };
 const persist = () => { store.save(S); backup.schedule(() => S, (r) => { updateStatus(); if (r?.conflict) syncFromBackup(); }); };
 
@@ -169,7 +168,7 @@ function render() {
   compute();
   document.querySelectorAll('.tabbar button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   updateStatus();
-  const v = { ozet, fonlar, kiyas, senaryo, yorum: yorumTab, agent: agentTab, diger }[tab];
+  const v = { ozet, fonlar, kiyas, senaryo, yorum: yorumTab, diger }[tab];
   main().innerHTML = '';
   v(main());
   main().scrollTop = 0;
@@ -1275,111 +1274,6 @@ function yorumTab(root) {
     if (!y || !confirm(`${dTR(y.tarih)} tarihli yorum silinsin mi?`)) return;
     S.yorumlar = S.yorumlar.filter((x) => x !== y); persist(); rerender();
   }));
-}
-
-// ---------- Agent: plan kontrolü (telefonda hesaplanır) ve Claude ile internetten araştırılan raporlar ----------
-function planDurum() {
-  const P = S.settings.plan;
-  if (!P || !C?.last) return null;
-  const cur = holdingShares();
-  const toplam = P.toplam || cur.tot;
-  const etf = P.etfTutar || 0, altin = P.altinTutar || 0, tl = Math.max(0, toplam - etf - altin);
-  const held = (kod) => C.states.filter(({ f }) => String(f.code).toUpperCase().replace(/^.*:/, '') === kod).reduce((a, x) => a + (x.s.value || 0), 0);
-  const paySum = PLAN_ETF.reduce((a, [k]) => a + (P.paylar?.[k] || 0), 0) || 1;
-  const etfler = PLAN_ETF.filter(([k]) => P.paylar?.[k] > 0).map(([k, id, ad]) => ({ kod: k, ad, pay: P.paylar[k] / paySum, hedef: etf * P.paylar[k] / paySum, sende: held(k), fiyat: sonFiyat(id)?.v ?? null }));
-  const ons = sonFiyat('GOLD')?.v ?? null;
-  return {
-    toplam, parca: Math.max(1, P.parca || 1), altinTetik: P.altinTetik || null, ons, usd: sonFiyat('USDTRY')?.v ?? null,
-    gruplar: [
-      { ad: "ABD ETF'leri", hedef: etf, sende: cur.abd * cur.tot },
-      { ad: 'Altın', hedef: altin, sende: cur.altin * cur.tot },
-      { ad: 'TL fonları', hedef: tl, sende: cur.tl * cur.tot },
-    ],
-    etfler,
-  };
-}
-
-const AG_SEC = [['ANT', 'Anthropic'], ...PLAN_ETF.filter(([k]) => k !== 'ANT').map(([k, , ad]) => [k, ad])];
-function agentTab(root) {
-  const key = yorum.getKey();
-  const D = planDurum();
-  const busy = ui.agBusy;
-  const durum = (sende, hedef) => {
-    if (!(hedef > 0)) return sende > 0 ? 'planda yok' : '';
-    const r = sende / hedef;
-    return r >= 0.95 && r <= 1.1 ? '<b class="up">✓ tamam</b>' : r > 1.1 ? `<b class="flat">planın %${num(r * 100, 0)}'i</b>` : r > 0.01 ? `planın %${num(r * 100, 0)}'i` : 'başlanmadı';
-  };
-  const mn = (v) => (!(v > 500) ? '—' : v >= 1e6 ? `${num(v / 1e6, 2)} mn` : `${num(v / 1e3, 0)} bin`);
-  const hucre = (g) => `<td>${mn(g.sende)}<span class="muted small">${durum(g.sende, g.hedef)}</span></td>`;
-  const raporHTML = (r) => `<div class="ag-rapor">${r.yarim ? '<p class="warn small">Yanıt uzunluk sınırında kesildi.</p>' : ''}${agent.bicimle(r.metin)}</div>
-    ${r.kaynaklar?.length ? `<details class="ag-kay"><summary class="muted small">Kaynaklar (${r.kaynaklar.length})</summary><ul>${r.kaynaklar.map((k) => `<li><a href="${esc(k.url)}" target="_blank" rel="noopener">${esc(k.ad)}</a></li>`).join('')}</ul></details>` : ''}`;
-  const zaman = (iso) => { const d = new Date(iso); return `${d.toLocaleDateString('tr-TR')} ${hhmm(d)}`; };
-  const liste = agent.raporlar();
-
-  // 1) Plan kontrolü
-  let plan = '';
-  if (!D) plan = `<p class="small">Önce Senaryo → Dağılım'da <b>Planım</b>'ı oluştur; burada planına göre nerede olduğunu gösteririm.</p>`;
-  else {
-    const altinTxt = D.altinTetik && D.ons ? (D.ons >= D.altinTetik ? `Ons <b>${num(D.ons, 0)} $</b>: tetik seviyesi (${num(D.altinTetik, 0)} $) geçildi.` : `Ons <b>${num(D.ons, 0)} $</b>; altın tetiğine (${num(D.altinTetik, 0)} $) <b>%${num((D.altinTetik / D.ons - 1) * 100, 1)}</b> var.`) : '';
-    const etfH = D.gruplar[0].hedef, etfS = D.gruplar[0].sende;
-    const parcaBitti = etfH > 0 ? Math.min(D.parca, Math.floor((etfS / (etfH / D.parca)) + 0.05)) : 0;
-    const sonPlan = liste.find((r) => r.tip === 'plan');
-    plan = `<div class="tbl-wrap"><table class="tbl ag-t"><thead><tr><th></th><th>Hedef ₺</th><th>Sende ₺</th></tr></thead><tbody>
-      ${D.gruplar.map((g) => `<tr><td>${g.ad}</td><td>${mn(g.hedef)}</td>${hucre(g)}</tr>`).join('')}
-      ${D.etfler.map((e) => `<tr class="ag-alt"><td>${simge(e.kod, COLORS[e.kod])}${e.kod}</td><td>${mn(e.hedef)}</td>${hucre(e)}</tr>`).join('')}
-    </tbody></table></div>
-    <ul class="ag-adim small">
-      ${etfH > 0 ? `<li>ETF alımı: <b>${parcaBitti}/${D.parca}</b> parça tamam${parcaBitti < D.parca ? ` · sıradaki parça ≈ ${money(etfH / D.parca, 'TRY', 0)}` : ''}.</li>` : ''}
-      ${altinTxt ? `<li>${altinTxt}</li>` : ''}
-    </ul>
-    <button class="btn full" type="button" id="agPlan" ${busy ? 'disabled' : ''}>${busy === 'plan' ? 'Agent hazırlıyor… (1-2 dk)' : 'Agent yorumu al'}</button>
-    ${sonPlan ? `<details class="fold" ${ui.agAcik === sonPlan.id ? 'open' : ''}><summary><h3>Son yorum · ${zaman(sonPlan.tarih)}</h3></summary>${raporHTML(sonPlan)}</details>` : ''}`;
-  }
-
-  // 2) Bilanço özeti
-  const sec = AG_SEC.some(([k]) => k === ui.agSec) ? ui.agSec : 'ANT';
-  const sonB = liste.find((r) => r.tip !== 'plan' && r.baslik.startsWith(sec + ' '));
-  root.append(h(`<section class="card">
-      <div class="row between"><h2>Plan kontrolü</h2><span class="muted small">telefonda hesaplanır</span></div>
-      ${plan}
-    </section>
-    <section class="card">
-      <h2>Bilanço özeti</h2>
-      <p class="muted small">Agent son bilançoyu internetten bulup özetler. ETF'lerde içindeki en büyük şirketlere bakar.</p>
-      <div id="agSec"></div>
-      <button class="btn full" type="button" id="agBil" ${busy ? 'disabled' : ''}>${busy === sec ? 'Agent araştırıyor… (1-2 dk)' : `${sec} bilanço özeti al`}</button>
-      ${sonB ? `<details class="fold" ${ui.agAcik === sonB.id || !ui.agAcik ? 'open' : ''}><summary><h3>${esc(sonB.baslik)} · ${zaman(sonB.tarih)}</h3></summary>${raporHTML(sonB)}</details>` : ''}
-    </section>
-    ${liste.length ? `<section class="card"><h2>Kayıtlı raporlar</h2>${liste.map((r) => `<details class="fold ag-eski"><summary><h3>${esc(r.baslik)} <span class="muted small">${zaman(r.tarih)}</span></h3></summary>${raporHTML(r)}<button type="button" class="link danger" data-ags="${esc(r.id)}">Sil</button></details>`).join('')}</section>` : ''}
-    <p class="muted small foot">${key ? '' : '<b>Agent için Anthropic API anahtarı gerekir:</b> Yorum sekmesi → Anahtarı gir. '}İstekler senin anahtarınla doğrudan telefondan Anthropic'e gider; plan yorumu için plan tutarların ve elindekiler gönderilir. Rapor başına maliyet yaklaşık 0,1–0,4 $. Raporlar yalnızca bu telefonda saklanır. Yatırım tavsiyesi değildir; rakamları kaynağından kontrol et.</p>`));
-  root.querySelector('#agSec').append(chips('Varlık', AG_SEC.map(([k]) => [k, k]), sec, (k) => { ui.agSec = k; ui.agAcik = null; rerender(); }));
-  const calis = async (id, o) => {
-    if (!yorum.getKey()) return yorumKeySheet();
-    ui.agBusy = id; rerender();
-    try {
-      const r = await agent.calistir({ ...o, bugun: todayISO() });
-      ui.agAcik = r.id;
-      toast('Rapor hazır ✓');
-    } catch (e) { toast(`⚠︎ ${e.message}`, 8000); }
-    ui.agBusy = null;
-    if (tab === 'agent') rerender();
-  };
-  root.querySelector('#agBil').onclick = () => calis(sec, {
-    tip: sec === 'ANT' ? 'hisse' : 'etf',
-    baslik: `${sec} bilanço özeti`,
-    istek: sec === 'ANT' ? 'Şirket: Anthropic (Nasdaq: ANT).' : `ETF: ${sec} (${AG_SEC.find(([k]) => k === sec)[1]}).`,
-  });
-  const pb = root.querySelector('#agPlan');
-  if (pb) pb.onclick = () => calis('plan', {
-    tip: 'plan',
-    baslik: 'Plan yorumu',
-    istek: `Planım ve durumum (tutarlar TL):\n${JSON.stringify({
-      ...D,
-      kurallar: { parcali_alim: `${D.parca} parça`, altin: D.altinTetik ? `ons ${D.altinTetik} $ üstünde kapanınca altına geç` : 'tetik yok' },
-      son_yorum_seviyeleri: (S.yorumlar || []).slice().sort((a, b) => (a.tarih < b.tarih ? 1 : -1))[0]?.oneriler?.map((o) => ({ varlik: o.varlik, yon: o.yon, giris: o.giris, destek: o.destek, direnc: o.direnc, stop: o.stop })) || [],
-    })}`,
-  });
-  root.querySelectorAll('[data-ags]').forEach((b) => (b.onclick = () => { if (confirm('Rapor silinsin mi?')) { agent.raporSil(b.dataset.ags); rerender(); } }));
 }
 
 // Yapıştırılan metin hazır yorum bağlantısı/kodu mu? (Safari'den uygulamaya bağlantı geçmediği için)
