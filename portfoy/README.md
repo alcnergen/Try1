@@ -77,3 +77,7 @@ Takip ettiğin yorumcunun günlük al/sat önerileri ve seviyeleri. Gönderi met
 ## Planım (Senaryo → Dağılım)
 
 Toplam paranı ABD ETF'leri, altın ve TL fonları arasında nasıl böleceğini yazarsın. Kart her ETF'e düşen TL'yi, parça başına tutarı ve son kapanışla yaklaşık adedi; altın için bugünkü ve belirlediğin ons seviyesindeki gram miktarını; dolara bağlı payı ve kötü/baz/iyi senaryoda 10 yıl (süre ve getiriler değiştirilebilir) sonraki değeri gösterir. Tutarlar yalnızca telefonda ve şifreli yedekte saklanır, depoya yazılmaz.
+
+## Net ₺ çek (fon ekranı)
+
+Bir TL fonunun ekranındaki **Net ₺ çek** düğmesi, eline geçmesini istediğin net tutar için kaç adet satman gerektiğini hesaplar. Satış en eski alıştan başlar (FIFO), stopaj yalnızca kâra kesilir; brüt satış, stopaj, kalan adet ve hangi alışlardan satıldığı gösterilir.

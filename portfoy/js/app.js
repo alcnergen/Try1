@@ -4,13 +4,13 @@ import * as track from './track.js';
 import { loadMarket, loadOne, series, benchSeries, BENCHES, liveViews, withHoldings } from './data.js';
 import {
   todayISO, addDays, daysBetween, valueAt, valueAtOrFirst, sortTx, fundState, portfolioHistory, positionAt,
-  replicate, periodReturn, periodStart, annualize, dailyRate, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch,
+  netCek, replicate, periodReturn, periodStart, annualize, dailyRate, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch,
 } from './calc.js';
 import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.13.2';
+export const APP_VERSION = '2026.12.14.1';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -446,7 +446,7 @@ function fundDetail(code) {
       <div><span class="label">Brüt / Net kâr</span><b class="${cls(s.gross)}">${signMoney(s.gross)}</b><span class="${cls(s.net)} small">net ${signMoney(s.net)} · stopaj %${num(rate * 100, 1)}</span></div>
     </div>
     ${!M.meta?.[code] ? `<div class="card notice"><b>${pending.has(code) ? 'Takibe alınıyor…' : 'Otomatik fiyat yok'}</b><p class="small">${pending.has(code) ? 'Fiyat geçmişi birkaç dakika içinde gelecek.' : 'Bu kodun fiyatı her gün otomatik çekilmiyor.'}</p>${pending.has(code) ? '' : '<div class="row gap wrap"><button class="btn small" data-a="track" data-k="fon">Fon olarak takibe al</button><button class="btn small ghost" data-a="track" data-k="hisse">Hisse / ETF olarak takibe al</button></div>'}</div>` : ''}
-    <div class="row gap wrap"><button class="btn small" data-a="tx">+ Alış/Satış</button><button class="btn small ghost" data-a="price">Fiyat gir</button><button class="btn small ghost" data-a="tax">Stopaj</button></div>
+    <div class="row gap wrap"><button class="btn small" data-a="tx">+ Alış/Satış</button><button class="btn small ghost" data-a="price">Fiyat gir</button><button class="btn small ghost" data-a="tax">Stopaj</button>${fc.ccy === 'TRY' && s.qty > 0 && s.price ? '<button class="btn small ghost" data-a="cek">Net ₺ çek</button>' : ''}</div>
     <h3>Fiyat ve kıyas (₺, 100'e endeksli)</h3><div id="frng"></div><div id="fch" class="chart"></div><div id="flg"></div>
     <h3>Dönemsel getiri (₺)</h3><div id="fret"></div>
     <h3>İşlemler</h3><div id="ftx"></div>
@@ -480,11 +480,44 @@ function fundDetail(code) {
     const n = parseNum(v);
     if (Number.isFinite(n)) { f.tax = n / 100; persist(); dlg.close(); render(); fundDetail(code); }
   };
+  const cek = dlg.querySelector('[data-a=cek]');
+  if (cek) cek.onclick = () => netCekSheet(f, s.price, rate, nat?.[0]);
   dlg.querySelectorAll('[data-a=track]').forEach((b) => (b.onclick = () => { dlg.close(); startTracking(code, b.dataset.k); }));
   dlg.querySelector('[data-a=del]').onclick = () => {
     if (!confirm(`${code} ve tüm işlemleri silinsin mi?`)) return;
     S.funds = S.funds.filter((x) => x.code !== code); persist(); dlg.close(); render();
   };
+}
+
+// Net ₺ çek: istenen net tutar için kaç adet satılacağını (FIFO, stopaj sonrası) hesaplar
+function netCekSheet(f, price, rate, tarih) {
+  const code = f.code;
+  const body = h(`<form class="form" id="ncf">
+    <label>Eline geçmesini istediğin net tutar (₺)<input name="n" inputmode="decimal" autocomplete="off" placeholder="ör. 900.000"></label>
+    <div id="ncs"></div>
+  </form>`);
+  const dlg = sheet(`${code} · Net ₺ çek`, body);
+  const form = dlg.querySelector('#ncf'), out = dlg.querySelector('#ncs');
+  form.onsubmit = (e) => e.preventDefault();
+  const calc = () => {
+    const hedef = yorum.parseLevel(form.n.value);
+    if (!(hedef > 0)) { out.innerHTML = `<p class="muted small">Fiyat ${fmtPrice(price, code)} (${tarih ? dTR(tarih) : 'son'}), stopaj %${num(rate * 100, 1)}. Satış en eski alışından başlar; stopaj yalnızca kâra kesilir.</p>`; return; }
+    const r = netCek(f.txs || [], price, rate, hedef);
+    if (!r.yeter) { out.innerHTML = `<p class="small down">Bu tutar için yeterli pay yok. Tümünü satarsan net ${money(r.net, 'TRY', 0)} geçer.</p>`; return; }
+    const pay = Math.ceil(r.qty * 1.003);
+    out.innerHTML = `<div class="kpis">
+        <div><span class="label">Satılacak adet</span><b>${num(r.qty, 0)}</b><span class="muted">güvenli: ${num(pay, 0)}</span></div>
+        <div><span class="label">Brüt satış</span><b>${money(r.brut, 'TRY', 0)}</b><span class="muted">stopaj ${money(r.stopaj, 'TRY', 0)}</span></div>
+        <div><span class="label">Eline geçen</span><b>${money(r.net, 'TRY', 0)}</b><span class="muted">net</span></div>
+        <div><span class="label">Kalan</span><b>${num(r.kalanAdet, 0)}</b><span class="muted">${money(r.kalanAdet * price, 'TRY', 0)}</span></div>
+      </div>
+      <details class="fold"><summary><h3>Hangi alışlardan satılıyor?</h3></summary>
+        <div class="tbl-wrap"><table class="tbl"><thead><tr><th>Alış</th><th>Adet</th><th>Maliyet</th><th>Stopaj</th></tr></thead><tbody>${r.lotlar.map((l) => `<tr><td>${dTR(l.date)}</td><td>${num(l.qty, 0)}</td><td>${num(l.cost, 6)}</td><td>${money(l.stopaj, 'TRY', 0)}</td></tr>`).join('')}</tbody></table></div></details>
+      <p class="muted small">Fiyat ${fmtPrice(price, code)} (${tarih ? dTR(tarih) : 'son'}), stopaj %${num(rate * 100, 1)}. Satış günün fiyatından gerçekleşir; fiyat değişirse sonuç da biraz değişir. Bankanın kayıtları seninkilerden farklıysa diye "güvenli" adet %0,3 fazladır. Onaydan önce bankanın gösterdiği net tutara bak.</p>`;
+  };
+  form.n.oninput = calc;
+  calc();
+  setTimeout(() => form.n.focus(), 50);
 }
 
 function returnsTable(rows, ccy) {
