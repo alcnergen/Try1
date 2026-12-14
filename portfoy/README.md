@@ -81,3 +81,12 @@ Toplam paranı ABD ETF'leri, altın ve TL fonları arasında nasıl böleceğini
 ## Net ₺ çek (fon ekranı)
 
 Bir TL fonunun ekranındaki **Net ₺ çek** düğmesi, eline geçmesini istediğin net tutar için kaç adet satman gerektiğini hesaplar. Satış en eski alıştan başlar (FIFO), stopaj yalnızca kâra kesilir; brüt satış, stopaj, kalan adet ve hangi alışlardan satıldığı gösterilir.
+
+## Agent
+
+Alt menüdeki **Agent** sekmesi:
+
+- **Plan kontrolü:** Planım'daki hedeflerle elindekileri (ABD ETF'leri, altın, TL fonları ve her ETF) karşılaştırır, parçalı alımda kaçıncı parçada olduğunu ve altın tetiğine uzaklığı gösterir. Telefonda hesaplanır, ücretsizdir. "Agent yorumu al" Claude'a web aramasıyla bu haftanın önemli olaylarını da ekleterek kısa bir kontrol listesi hazırlatır.
+- **Bilanço özeti:** ANT ya da plandaki ETF'ler için son bilançoyu (ETF'lerde en büyük şirketlerinkini) internetten bulup özetler; kaynak bağlantılarıyla birlikte.
+
+Yorum sekmesindeki Anthropic API anahtarını kullanır; istek doğrudan telefondan gider. Raporlar yalnızca telefonda (`portfoy.agent`) saklanır, yedeğe ve repoya girmez.

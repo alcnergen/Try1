@@ -150,7 +150,7 @@ Kurallar:
 - tarih: yorumun tarihi görünüyorsa YYYY-AA-GG, yoksa null.`;
 
 let sdk = null;
-async function loadSdk() {
+export async function loadSdk() {
   if (sdk) return sdk;
   let last;
   for (const u of SDK_URLS) {
