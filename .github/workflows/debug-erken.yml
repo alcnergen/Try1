@@ -11,9 +11,10 @@ jobs:
           set +e
           curl -sv -m 20 -o /dev/null https://www.yapikredi.com.tr/ 2>&1 | grep -E "^\* (Connected|Trying|SSL|.*error|.*fail)|^< HTTP" | head
           cat > p.mjs <<'JS'
-          for (const q of ['?page=2', '?page=5', '?pageNumber=2', '?search=YFBL1', '?q=YFBL1']) {
-            const r = await fetch('https://www.yapikredi.com.tr/api/yatirimci/funds' + q, { headers: { Accept: 'application/json' } }); const j = await r.json().catch(() => null);
-            console.log(q, r.status, j?.page, j?.pageCount, (j?.funds || []).map((f) => f.code.split(' ')[0] + '=' + f.price).join(', '));
-          }
+          const js = await (await fetch('https://www.yapikredi.com.tr/js/fon-detay.min.js')).text();
+          console.log('len', js.length);
+          for (const m of new Set(js.match(/["'`][^"'`]{0,30}(\/api\/|\.aspx|\.ashx|fon|fund|Fund)[^"'`]{0,100}["'`]/g) || [])) console.log('  ', m);
+          const page = await (await fetch('https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1')).text();
+          for (const m of new Set(page.match(/data-[a-z-]+=["'][^"']{1,200}["']/g) || [])) console.log('  attr', m);
           JS
           node p.mjs
