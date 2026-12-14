@@ -487,3 +487,35 @@ details.fold.card[open] > .y-card { border: 0; padding: 0; margin: 12px 0 0; }
 /* Yana kayan tablolarda sabit ilk sütun: neredeyse opak, alttan kayan rakamlar okunmaz */
 .cam .tbl th:first-child, .cam .tbl td:first-child { background: color-mix(in srgb, var(--card) 90%, transparent); }
 .cam dialog.sheet .tbl th:first-child, .cam dialog.sheet .tbl td:first-child { background: var(--card); }
+
+/* ================= Okunurluk ve küçük cilalar (her iki görünümde) ================= */
+/* Kıyas: kısa ad kalın, açıklama altında küçük; satırlar 2-3 satıra kaymaz */
+.k-ad { line-height: 1.25; }
+.k-alt { display: block; font-size: 11.5px; font-weight: 400; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Yana kayan çip ve tablolar: devamı olan kenar solar */
+.chips.kay-sag { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent); }
+.chips.kay-sol { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px); mask-image: linear-gradient(to right, transparent, #000 28px); }
+.chips.kay-sol.kay-sag { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 36px), transparent); }
+/* tablolarda soldaki ad sütunu sabit; yalnızca sağ kenar solar */
+.tbl-wrap.kay-sag { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+/* Boş ekranlar */
+.bos { display: grid; justify-items: center; text-align: center; gap: 4px; padding: 14px 8px 8px; }
+.bos b { font-size: 15px; }
+.bos p { margin: 0; font-size: 13.5px; color: var(--text2); max-width: 34ch; }
+.bos-ikon { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px; margin-bottom: 6px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.bos-ikon svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.bos + .row { justify-content: center; margin-top: 10px; }
+/* Sekme değişince kartlar yumuşakça belirir */
+@keyframes gir { from { opacity: 0; transform: translateY(8px); } }
+main.gir > * { animation: gir 260ms var(--ease-out) both; }
+main.gir > :nth-child(2) { animation-delay: 35ms; }
+main.gir > :nth-child(3) { animation-delay: 70ms; }
+main.gir > :nth-child(n+4) { animation-delay: 100ms; }
+@media (prefers-reduced-motion: reduce) { main.gir > * { animation: none; } }
+/* Cam: ikincil düğmeler kartın üstünde kaybolmasın */
+.cam .btn.ghost { background: color-mix(in srgb, var(--accent) 7%, var(--glass)); border-color: color-mix(in srgb, var(--accent) 24%, transparent); }
+.cam .btn.ghost.danger { background: color-mix(in srgb, var(--down) 6%, var(--glass)); border-color: color-mix(in srgb, var(--down) 28%, transparent); }
+/* Cam: form kutuları zemine göre değil cama göre tonlanır (koyuda simsiyah kalmaz) */
+.cam .form input:not([type=checkbox]):not([type=radio]), .cam .form select, .cam .form textarea { background: var(--tint); border-color: var(--line); }
+.cam .form input:focus, .cam .form select:focus, .cam .form textarea:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.cam .form fieldset { border-color: var(--line); border-radius: 14px; }

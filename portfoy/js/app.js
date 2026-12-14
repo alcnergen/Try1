@@ -11,7 +11,7 @@ import * as yorum from './yorum.js';
 import { simge } from './simge.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.15';
+export const APP_VERSION = '2026.12.14.16';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -61,6 +61,16 @@ const benchName = (id) => {
 };
 const fundSimge = (f) => simge(f.code, COLORS[f.code] || FUND_COLORS[Math.max(0, S.funds.findIndex((x) => x.code === f.code)) % FUND_COLORS.length], { ad: fundName(f.code), tur: assetKind(f.code) });
 const fundName = (code) => S.funds.find((f) => f.code === code)?.name || M.names[code] || code;
+// TEFAS adları tamamen büyük harf gelir; ekranda okunur hale getirilir (kısaltmalar korunur)
+const KISALTMA = new Set(['TL', 'USD', 'EUR', 'ABD', 'BES', 'ETF', 'HSBC', 'QNB', 'ING', 'TEB', 'ICBC', 'BIST', 'KVBA', 'PPF', 'A.Ş.', 'AŞ', 'S&P', 'OKS', 'ATP', 'IPO']);
+const okunurAd = (s) => (!s || /\p{Ll}/u.test(s)) ? s : s.split(' ').map((w) => {
+  const yalin = w.replace(/^[(\-]+|[),.\-]+$/g, '');
+  if (KISALTMA.has(yalin) || /\d/.test(yalin)) return w;
+  return w.toLocaleLowerCase('tr').replace(/^([(\-]*)(\p{L})/u, (m, a, b) => a + b.toLocaleUpperCase('tr'));
+}).join(' ');
+const fundAd = (code) => okunurAd(fundName(code));
+// "SMH (yarı iletken ETF)" → kalın kısa ad + altında açıklama
+const adParca = (n) => { const m = /^(.*?) \((.+)\)$/.exec(n); return m ? `${esc(m[1])}<small class="k-alt">${esc(m[2])}</small>` : esc(n); };
 
 // ---------- Hesaplama ----------
 // Varlığın para birimi ve türü (veri dosyasından; yoksa kullanıcının girdiği)
@@ -189,6 +199,24 @@ function fitNumbers(root = document) {
   });
 }
 
+// Yana kayan çip ve tablolar: devamı varsa kenarı solar, böylece kaydırılabildiği anlaşılır
+const KAYAN = '.chips, .tbl-wrap';
+function kaydirIpucu(el) {
+  const sag = el.scrollWidth - el.clientWidth - el.scrollLeft > 2;
+  el.classList.toggle('kay-sag', sag);
+  el.classList.toggle('kay-sol', el.scrollLeft > 2);
+}
+let ipucuSirada = false;
+function ipuclariGuncelle() {
+  if (ipucuSirada) return; ipucuSirada = true;
+  requestAnimationFrame(() => { ipucuSirada = false; document.querySelectorAll(KAYAN).forEach(kaydirIpucu); });
+}
+function kaydirmaIpuclari() {
+  document.addEventListener('scroll', (e) => { if (e.target instanceof Element && e.target.matches(KAYAN)) kaydirIpucu(e.target); }, { capture: true, passive: true });
+  new MutationObserver(ipuclariGuncelle).observe(document.body, { childList: true, subtree: true });
+  addEventListener('resize', ipuclariGuncelle);
+}
+
 const hhmm = (d) => d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
 function backupText() {
   const c = backup.loadCfg();
@@ -203,7 +231,10 @@ function updateStatus() {
   $('#status').textContent = `${upd ? `Veri: ${upd.toLocaleDateString('tr-TR')} ${hhmm(upd)}` : 'Piyasa verisi bekleniyor'} · ${backupText()}`;
 }
 
-function setTab(t) { tab = t; history.replaceState(null, '', '#' + t); render(); window.scrollTo(0, 0); }
+function setTab(t) {
+  const yeni = t !== tab; tab = t; history.replaceState(null, '', '#' + t); render(); window.scrollTo(0, 0);
+  if (yeni && !REDUCED()) { const m = main(); m.classList.remove('gir'); void m.offsetWidth; m.classList.add('gir'); clearTimeout(setTab.t); setTab.t = setTimeout(() => m.classList.remove('gir'), 450); }
+}
 
 const h = (html) => { const t = document.createElement('template'); t.innerHTML = html.trim(); return t.content; };
 function chips(name, opts, cur, onPick) {
@@ -311,7 +342,7 @@ function ozet(root) {
     const gp = s.cost > 0 ? s.gross / s.cost : null;
     const card = h(`<button class="hold" data-code="${esc(f.code)}">
       <div class="row between"><b class="code">${fundSimge(f)}${esc(f.code)}</b><span class="hold-gun ${cls(dTL ?? dch)}">${dTL != null ? `<b>${signMoney(dTL, 'TRY', 0)}</b> · ` : ''}${pct(dch)}</span></div>
-      <div class="name">${esc(fundName(f.code))}</div>
+      <div class="name">${esc(fundAd(f.code))}</div>
       <div class="grid3">
         <div><span class="label">Fiyat</span>${fmtPrice(p?.[1], f.code)}${stale ? ' <span class="warn" title="Fiyat güncel değil">⚠︎</span>' : ''}<span class="muted small">${p ? dTR(p[0]) : 'veri yok'}</span></div>
         <div><span class="label">Değer</span>${money(s.value)}<span class="muted small">${num(s.qty, 0)} adet</span></div>
@@ -420,7 +451,7 @@ function fonlar(root) {
     const ra = periodReturn(pts, periodStart('1A', C.today), C.today);
     list.append(h(`<button class="hold" data-code="${esc(f.code)}">
       <div class="row between"><b class="code">${fundSimge(f)}${esc(f.code)} <span class="tag">${KIND_LABEL[assetKind(f.code)] || 'Fon'}${f.ccy !== 'TRY' ? ' · ' + f.ccy : ''}</span></b><span class="muted small">${last ? dTR(last[0]) : 'veri yok'}</span></div>
-      <div class="name">${esc(fundName(f.code))}</div>
+      <div class="name">${esc(fundAd(f.code))}</div>
       <div class="grid3">
         <div><span class="label">Fiyat</span>${fmtPrice(last?.[1], f.code)}</div>
         <div><span class="label">1 ay</span><span class="${cls(ra)}">${pct(ra)}</span></div>
@@ -443,7 +474,7 @@ function fundDetail(code) {
   const rate = fc.tax;
   const nat = fc.native[fc.native.length - 1];
   const body = h(`
-    <div class="name">${esc(fundName(code))}</div>
+    <div class="name">${esc(fundAd(code))}</div>
     <div class="kpis">
       <div><span class="label">Fiyat</span><b>${fmtPrice(nat?.[1], code)}</b><span class="muted small">${nat ? dTR(nat[0]) + (M.meta?.[code]?.erken?.includes(nat[0]) ? ' · erken (kurucu)' : '') : 'veri yok'}${fc.ccy !== 'TRY' ? ` · ₺${num(s.price, 2)}` : ''}</span></div>
       <div><span class="label">Değer</span><b>${money(s.value)}</b><span class="muted small">${num(s.qty, 0)} adet</span></div>
@@ -665,7 +696,7 @@ function kiyas(root) {
           const ahead = d >= 0;
           const tl = portVal - r.v;
           return `<div class="k-row" role="row">
-            <span class="k-name">${simge(r.id, COLORS[r.id])}<span class="k-ad">${esc(r.name)}</span></span>
+            <span class="k-name">${simge(r.id, COLORS[r.id])}<span class="k-ad">${adParca(r.name)}</span></span>
             <span class="${cls(r.ret)}">${pct(r.ret)}</span>
             <span class="k-res ${ahead ? 'up' : 'down'}"><b>${ahead ? '✓ Önde' : '✗ Geride'}</b><small>${money(Math.abs(tl), ccy, 0)} ${ahead ? 'fazla' : 'eksik'}</small></span>
             ${(() => { const v = nowVal(r.id); return v ? `<span class="k-px">${v}</span>` : ''; })()}
@@ -678,7 +709,7 @@ function kiyas(root) {
           const ahead = r.pRet >= r.ret;
           const tl = portVal - r.v;
           return `<div class="k-row" role="row">
-            <span class="k-name">${simge(r.id, COLORS[r.id])}<span class="k-ad">${esc(r.name)}</span></span>
+            <span class="k-name">${simge(r.id, COLORS[r.id])}<span class="k-ad">${adParca(r.name)}</span></span>
             <span class="${cls(r.ret)}">${pct(r.ret)}</span>
             <span class="k-res ${ahead ? 'up' : 'down'}"><b>${ahead ? '✓ Önde' : '✗ Geride'}</b><small>${money(Math.abs(tl), ccy, 0)} ${ahead ? 'fazla' : 'eksik'}</small></span>
             ${(() => { const v = nowVal(r.id); return v ? `<span class="k-px">${v}</span>` : ''; })()}
@@ -1005,7 +1036,7 @@ function olcerCard(root) {
       ${facts('abd', 'ABD borsası')}${facts('altin', 'Altın')}${facts('tl', 'TL fonları')}</details>
   </section>
   <section class="card">
-    <h2>Planın</h2>
+    <h2>Risk payın</h2>
     <form class="form inline-form" id="olh"><label>ABD + altına ayırmak istediğin pay (%)<input name="h" inputmode="decimal" value="${num(hedef * 100, 0)}"></label></form>
     <p class="small">Hedef %${num(hedef * 100, 0)}: ABD ETF'leri <b>${p0(al.abd.hedef)}</b>, altın <b>${p0(al.altin.hedef)}</b>, TL fonları ${p0(al.tl.hedef)}. Bugünkü öneri ABD ${p0(al.abd.simdi)}, altın ${p0(al.altin.simdi)}${T ? ' (ölçerler en düşükteyken hedefin dörtte biri, en yüksekteyken tamamı)' : ''}.</p>
     <details class="fold"><summary><h3>ABD payı ETF'lere nasıl bölünür?</h3></summary>
@@ -1235,7 +1266,7 @@ function yorumTab(root) {
   root.querySelector('#yKey').onclick = yorumKeySheet;
 
   if (!list.length) {
-    root.append(h(`<section class="card empty"><p>Henüz yorum yok. İlk yorumu ekleyince öneriler, güncel fiyata uzaklıkları ve hedef/stop durumu burada görünür.</p></section>`));
+    root.append(h(`<section class="card empty bos"><span class="bos-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 15a2 2 0 0 1-2 2H8l-4 4V5a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2z"/><path d="M8 9h8"/><path d="M8 13h5"/></svg></span><b>Henüz yorum yok</b><p>İlk yorumu ekleyince öneriler, güncel fiyata uzaklıkları ve hedef/stop durumu burada görünür.</p></section>`));
   }
   const kart = (y) => {
     const rows = y.oneriler.slice().sort((a, b) => (held(b) - held(a)) || ((b.yon === 'al' || b.yon === 'sat') - (a.yon === 'al' || a.yon === 'sat')));
@@ -1434,7 +1465,7 @@ function diger(root) {
     <p class="muted small">Gayrimenkul, arsa, araç, BES ve nakit. Fon portföyünden ayrı tutulur; değerlemeleri tarih tarih girersin.</p>
     ${cur ? `<div class="big">${money(ccy === 'USD' ? total(cur) / usdOf(cur) : total(cur), ccy, 0)}</div>
     <div class="sub">${dTR(cur.date)} değerlemesi · USD kuru ${num(usdOf(cur), 4)}</div>
-    ${prevV ? (() => { const a = total(cur), b = total(prevV), au = a / usdOf(cur), bu = b / usdOf(prevV); return `<div class="sub ${cls(a - b)}">${arrow(a - b)} ${signMoney(a - b, 'TRY', 0)} (${pct(a / b - 1)}) · $ bazında ${pct(au / bu - 1)} <span class="muted">${dTR(prevV.date)}'e göre</span></div>`; })() : ''}` : '<p>Henüz değerleme yok.</p>'}
+    ${prevV ? (() => { const a = total(cur), b = total(prevV), au = a / usdOf(cur), bu = b / usdOf(prevV); return `<div class="sub ${cls(a - b)}">${arrow(a - b)} ${signMoney(a - b, 'TRY', 0)} (${pct(a / b - 1)}) · $ bazında ${pct(au / bu - 1)} <span class="muted">${dTR(prevV.date)}'e göre</span></div>`; })() : ''}` : '<div class="bos"><span class="bos-ikon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/></svg></span><b>Henüz değerleme yok</b><p>Ev, araç, BES gibi varlıklarını ekleyip tarih tarih değerlerini gir; toplam servetin zaman içinde burada izlenir.</p></div>'}
     <div class="row gap wrap"><button class="btn small" id="newval">+ Yeni değerleme</button><button class="btn small ghost" id="addas">+ Varlık ekle</button><button class="btn small ghost" id="pastelink">Düzeltme bağlantısı</button>${cur ? '<button class="btn small ghost" id="editusd">Kuru düzenle</button><button class="btn small ghost danger" id="delval">Değerlemeyi sil</button>' : ''}</div>
   </section>
   ${vals.length ? `<section class="card"><h2>Değerleme tarihi</h2><div id="dsel"></div><div id="items"></div></section>
@@ -1741,7 +1772,7 @@ function settings() {
     <div class="seg" role="group" aria-label="Görünüm"><button type="button" data-gor="cam" class="${document.documentElement.classList.contains('cam') ? 'on' : ''}">Cam</button><button type="button" data-gor="klasik" class="${document.documentElement.classList.contains('cam') ? '' : 'on'}">Klasik</button></div>
     <h3>Bağlantı</h3>
     <div class="row gap wrap"><button class="btn small" type="button" data-paste>Aktarım / düzeltme bağlantısını yapıştır</button></div>
-    <h3>Ayarlar</h3>
+    <h3>Hesaplama</h3>
     <form class="form" id="st">
     <label>Varsayılan stopaj (%)<input name="tax" inputmode="decimal" value="${num(S.settings.tax * 100, 1)}"></label>
     <fieldset><legend>Mevduat kıyası</legend>
@@ -2083,6 +2114,7 @@ export async function init() {
   window.addEventListener('hashchange', () => { if (/^#(yorum|yama|veri)=/.test(location.hash)) { importFromHash(); render(); } });
   document.querySelectorAll('.tabbar button').forEach((b) => (b.onclick = () => setTab(b.dataset.tab)));
   $('#settings').onclick = settings;
+  kaydirmaIpuclari();
   $('#reload').onclick = async () => {
     try { await (await navigator.serviceWorker?.getRegistration())?.update(); } catch { /* yok */ }
     await refresh(); maybeRequestFetch(); syncFromBackup();
