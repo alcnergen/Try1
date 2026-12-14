@@ -310,3 +310,13 @@ test('net çekim: FIFO lotlar ve stopaj', () => {
   // yetmeyen tutar
   assert.equal(netCek(txs, 2, 0.1, 1e6).yeter, false);
 });
+
+test('replicateFrom: sonradan listelenen varlık', async () => {
+  const { replicateFrom } = await import('../js/calc.js');
+  const funds = [{ txs: [{ date: '2026-01-05', type: 'buy', qty: 100, price: 10 }, { date: '2026-02-10', type: 'buy', qty: 50, price: 10 }] }];
+  const pts = [['2026-02-01', 10], ['2026-02-10', 20], ['2026-03-01', 40]];
+  const r = replicateFrom(funds, pts, '2026-02-01', 1000, '2026-03-01');
+  assert.equal(r.v, 100 * 40 + 25 * 40);
+  assert.deepEqual(r.flows, [['2026-02-10', 500]]);
+  assert.equal(replicateFrom(funds, pts, '2026-02-01', 0, '2026-03-01'), null);
+});

@@ -161,6 +161,27 @@ export function replicate(funds, benchPts, date) {
   return now ? units * now : null;
 }
 
+// Kıyas verisi portföyden sonra başlayan varlıklar (ör. yeni halka arz) için: ilk veri gününde portföyün o günkü
+// değeri tamamen o varlığa geçirilmiş, sonraki her alış/satış da aynı gün ona yapılmış gibi hesaplanır.
+// Dönüş: varlıktaki değer ve o günden sonraki nakit akışları ([tarih, ±tutar], alış +)
+export function replicateFrom(funds, benchPts, from, startVal, date) {
+  const p0 = valueAt(benchPts, from) ?? benchPts?.[0]?.[1];
+  if (!p0 || !(startVal > 0)) return null;
+  let units = startVal / p0;
+  const flows = [];
+  const txs = funds.flatMap((f) => (f.txs || []).map((t) => ({ ...t }))).filter((t) => t.date > from && t.date <= date).sort((a, b) => a.date.localeCompare(b.date));
+  for (const t of txs) {
+    const p = valueAt(benchPts, t.date);
+    if (!p) return null;
+    const amt = t.qty * t.price + (t.type === 'sell' ? -(Number(t.fee) || 0) : Number(t.fee) || 0);
+    const sgn = t.type === 'sell' ? -1 : 1;
+    units += (sgn * amt) / p;
+    flows.push([t.date, sgn * amt]);
+  }
+  const now = valueAt(benchPts, date) ?? benchPts[benchPts.length - 1][1];
+  return { v: units * now, flows };
+}
+
 // Dönem getirisi: son değer / dönem başındaki değer - 1
 export function periodReturn(pts, fromDate, toDate) {
   if (!pts?.length) return null;
