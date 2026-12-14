@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { valueAt, positionAt, fifoLots, netCek, fundState, portfolioHistory, replicate, periodReturn, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch } from '../js/calc.js';
 import { addToConfig, isTracked, repoInfo } from '../js/track.js';
 import { depositSeries, series } from '../js/data.js';
-import { parseTefas, parseTvMessage, tvDate, parseCanli, mergePoints, pickTvSymbol, assetEntry, ykbEarly, garantiEarly, nextBizDay, parseScanRow, aggregate } from '../scripts/veri-cek.mjs';
+import { parseTefas, parseTvMessage, tvDate, parseCanli, mergePoints, pickTvSymbol, assetEntry, ykbEarly, trNum, garantiEarly, nextBizDay, parseScanRow, aggregate } from '../scripts/veri-cek.mjs';
 
 const close = (a, b, eps = 1e-6) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 
@@ -181,9 +181,15 @@ test('değerleme yaması ada göre yazar, eksik kalemi oluşturur, diğer tarihl
 test('kurucu sitelerinden erken (ertesi gün) fiyat', () => {
   assert.equal(nextBizDay('2026-10-16'), '2026-10-19'); // cuma → pazartesi
   // Yapı Kredi: alış = TEFAS'taki son fiyat → satış ertesi iş gününün fiyatı
-  assert.deepEqual(ykbEarly({ BankSellsPrice: 4.684, BankBuysPrice: 4.680003 }, '2026-10-20', 4.680003), [['2026-10-21', 4.684]]);
-  assert.deepEqual(ykbEarly({ BankSellsPrice: 4.680003, BankBuysPrice: 4.675786 }, '2026-10-20', 4.680003), []); // henüz yeni fiyat yok
-  assert.deepEqual(ykbEarly({ BankSellsPrice: 4.69, BankBuysPrice: 4.685 }, '2026-10-20', 4.680003), []); // eşleşmiyor → tarih belirsiz
+  // Yapı Kredi: tarihsiz güncel fiyat yalnızca düzenli artan fonda ve makul artışta ertesi iş gününe yazılır
+  const yk = [['2026-12-04', 2.0], ['2026-12-07', 2.007], ['2026-12-08', 2.0094], ['2026-12-09', 2.0118], ['2026-12-10', 2.0142], ['2026-12-11', 2.0166]];
+  assert.deepEqual(ykbEarly(2.019, yk), [['2026-12-14', 2.019]]);
+  assert.deepEqual(ykbEarly(2.0166, yk), []); // henüz yeni fiyat yok
+  assert.deepEqual(ykbEarly(2.0142, yk), []); // eski fiyat
+  assert.deepEqual(ykbEarly(2.1, yk), []); // olağandışı sıçrama
+  assert.deepEqual(ykbEarly(2.019, [...yk.slice(0, 3), ['2026-12-09', 2.005], ...yk.slice(4)]), []); // düşen gün var
+  assert.equal(trNum('1.501,817421 TL'), 1501.817421);
+  assert.ok(Number.isNaN(trNum('—')));
   // Garanti: seri hesap günüyle tarihli (TEFAS'ta ertesi iş günü); TEFAS'taki son iki fiyatın oranıyla eşleştirilir
   const ts = (d) => Date.parse(d + 'T00:00:00Z') - 3 * 3600e3;
   const tefasPts = [['2026-10-19', 0.126811], ['2026-10-20', 0.126931]];
