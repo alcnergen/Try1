@@ -10,7 +10,7 @@ import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.3';
+export const APP_VERSION = '2026.12.14.4';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -302,10 +302,13 @@ function ozet(root) {
     const pts = f.native;
     const p = pts[pts.length - 1], q = pts[pts.length - 2];
     const dch = p && q ? p[1] / q[1] - 1 : null;
+    // günlük getiri ₺: elde tutulan adet × TL fiyat farkı (yabancı varlıkta kur etkisi dahil)
+    const tp = C.pmap[f.code] || [], t1 = tp[tp.length - 1], t0 = tp[tp.length - 2];
+    const dTL = s.qty > 0 && t1 && t0 ? s.qty * (t1[1] - t0[1]) : null;
     const stale = !p || daysBetween(p[0], C.today) > 4;
     const gp = s.cost > 0 ? s.gross / s.cost : null;
     const card = h(`<button class="hold" data-code="${esc(f.code)}">
-      <div class="row between"><b class="code">${esc(f.code)}</b><span class="${cls(dch)}">${pct(dch)}</span></div>
+      <div class="row between"><b class="code">${esc(f.code)}</b><span class="hold-gun ${cls(dTL ?? dch)}">${dTL != null ? `<b>${signMoney(dTL, 'TRY', 0)}</b> · ` : ''}${pct(dch)}${p ? `<span class="muted small"> ${dTR(p[0]).slice(0, 5)}</span>` : ''}</span></div>
       <div class="name">${esc(fundName(f.code))}</div>
       <div class="grid3">
         <div><span class="label">Fiyat</span>${fmtPrice(p?.[1], f.code)}${stale ? ' <span class="warn" title="Fiyat güncel değil">⚠︎</span>' : ''}<span class="muted small">${p ? dTR(p[0]) : 'veri yok'}</span></div>
