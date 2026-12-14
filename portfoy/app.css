@@ -112,6 +112,7 @@ main { padding: 12px 16px; max-width: 760px; margin: 0 auto; overflow-x: clip; }
 .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; font-size: 14px; margin-top: 6px; }
 .grid3 > div { display: flex; flex-direction: column; min-width: 0; white-space: nowrap; }
 .grid3 .label { white-space: normal; }
+.grid3 .small { font-size: .86em; } /* fitNumbers kutuyu küçültünce alt satır da birlikte küçülsün */
 
 .chart { width: 100%; min-height: 200px; margin-top: 4px; }
 .chart-svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
