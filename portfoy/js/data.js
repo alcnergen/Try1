@@ -33,10 +33,17 @@ export const BENCHES = [
 // Kıyasların ihtiyaç duyduğu ham seriler (data/series altındaki dosya adları)
 const BENCH_SERIES = [...new Set(BENCHES.flatMap((b) => b.need))];
 
-async function getJSON(url) {
-  const res = await fetch(url, { cache: 'no-cache' });
-  if (!res.ok) throw new Error(`${url}: ${res.status}`);
-  return res.json();
+// Mobil ağda tek tük istek düşebiliyor: hata olursa kısa bir beklemeyle bir kez daha denenir
+async function getJSON(url, deneme = 2) {
+  try {
+    const res = await fetch(url, { cache: 'no-cache' });
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    return await res.json();
+  } catch (e) {
+    if (deneme <= 1 || /: 404$/.test(e.message)) throw e;
+    await new Promise((r) => setTimeout(r, 1200));
+    return getJSON(url, deneme - 1);
+  }
 }
 
 export async function loadMarket(fundCodes) {

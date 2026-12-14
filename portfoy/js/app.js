@@ -11,7 +11,7 @@ import * as yorum from './yorum.js';
 import { simge } from './simge.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.11';
+export const APP_VERSION = '2026.12.14.12';
 
 // ---------- Durum ----------
 let S = store.load();
