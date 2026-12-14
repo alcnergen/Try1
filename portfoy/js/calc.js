@@ -63,6 +63,36 @@ export function positionAt(txs, date) {
 
 export const sortTx = (txs) => [...txs].sort((a, b) => a.date.localeCompare(b.date) || (a.type === 'sell') - (b.type === 'sell'));
 
+// FIFO lotları: satışlar en eski alışlardan düşülür (fon satışında stopaj bu sırayla hesaplanır)
+export function fifoLots(txs) {
+  const lots = [];
+  for (const t of sortTx(txs)) {
+    if (t.type === 'sell') {
+      let q = t.qty;
+      while (q > 1e-9 && lots.length) { const l = lots[0], d = Math.min(q, l.qty); l.qty -= d; q -= d; if (l.qty <= 1e-9) lots.shift(); }
+    } else if (t.qty > 0) lots.push({ date: t.date, qty: t.qty, cost: t.price + (Number(t.fee) || 0) / t.qty });
+  }
+  return lots;
+}
+
+// İstenen net tutarı çekmek için satılacak adet: en eski lottan başlanır, stopaj yalnız kâra kesilir
+export function netCek(txs, price, rate, hedef, { tamAdet = true } = {}) {
+  const lots = fifoLots(txs);
+  const toplamAdet = lots.reduce((a, l) => a + l.qty, 0);
+  let need = hedef, qty = 0, brut = 0, stopaj = 0;
+  const kullanilan = [];
+  for (const l of lots) {
+    if (need <= 1e-6) break;
+    const vergi = rate * Math.max(0, price - l.cost), birim = price - vergi;
+    if (!(birim > 0)) continue;
+    let q = Math.min(l.qty, need / birim);
+    if (tamAdet) q = Math.min(l.qty, Math.ceil(q - 1e-9));
+    qty += q; brut += q * price; stopaj += q * vergi; need -= q * birim;
+    kullanilan.push({ date: l.date, qty: q, cost: l.cost, stopaj: q * vergi });
+  }
+  return { qty, brut, stopaj, net: brut - stopaj, yeter: need <= 1e-6, toplamAdet, kalanAdet: toplamAdet - qty, lotlar: kullanilan };
+}
+
 // Belirli bir günde fon fiyatı: veri > el ile girilen > son işlem fiyatı
 export function priceOn(fundPts, txs, date) {
   const p = valueAt(fundPts, date);

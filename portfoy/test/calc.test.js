@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { valueAt, positionAt, fundState, portfolioHistory, replicate, periodReturn, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch } from '../js/calc.js';
+import { valueAt, positionAt, fifoLots, netCek, fundState, portfolioHistory, replicate, periodReturn, projectScenario, monthsToTarget, combine, cpiDaily, findCashDuplicates, removeCashDuplicates, nextBusinessDay, applyValuationPatch } from '../js/calc.js';
 import { addToConfig, isTracked, repoInfo } from '../js/track.js';
 import { depositSeries, series } from '../js/data.js';
 import { parseTefas, parseTvMessage, tvDate, parseCanli, mergePoints, pickTvSymbol, assetEntry, ykbEarly, garantiEarly, nextBizDay, parseScanRow, aggregate } from '../scripts/veri-cek.mjs';
@@ -282,4 +282,25 @@ test('ölçer geçmiş sınaması: göstergeler ve dilim getirileri', async () =
   assert.ok(r.dagilim.abd.min <= r.dagilim.abd.p50 && r.dagilim.abd.p50 <= r.dagilim.abd.max);
   const y = r.getiri.abd.yuksek[91];
   assert.ok(y.n > 0 && y.getiri > 0 && y.isabet >= 0 && y.isabet <= 1);
+});
+
+test('net çekim: FIFO lotlar ve stopaj', () => {
+  const txs = [
+    { date: '2026-01-01', type: 'buy', qty: 100, price: 1 },
+    { date: '2026-02-01', type: 'buy', qty: 100, price: 1.5 },
+    { date: '2026-03-01', type: 'sell', qty: 50, price: 1.4 },
+  ];
+  const lots = fifoLots(txs);
+  assert.deepEqual(lots.map((l) => [l.qty, l.cost]), [[50, 1], [100, 1.5]]);
+  // fiyat 2, stopaj %10: ilk lot adet başına net 1,9; ikinci lot 1,95
+  const r = netCek(txs, 2, 0.1, 100);
+  assert.equal(r.qty, 53); // 50 adet ilk lottan (95 ₺), kalan 5 ₺ için 3 adet (2,564 → 3)
+  close(r.stopaj, 50 * 0.1 + 3 * 0.05);
+  assert.ok(r.net >= 100 && r.yeter);
+  assert.equal(r.kalanAdet, 97);
+  // zararlı lotta stopaj yok
+  const z = netCek([{ date: '2026-01-01', type: 'buy', qty: 10, price: 3 }], 2, 0.175, 10);
+  assert.equal(z.stopaj, 0); assert.equal(z.qty, 5);
+  // yetmeyen tutar
+  assert.equal(netCek(txs, 2, 0.1, 1e6).yeter, false);
 });
