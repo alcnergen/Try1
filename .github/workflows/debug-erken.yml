@@ -1,0 +1,13 @@
+name: debug-erken
+on: push
+jobs:
+  d:
+    runs-on: ubuntu-latest
+    steps:
+      - name: ykb
+        run: |
+          set +e
+          curl -sL -o /tmp/y.html -w "%{http_code} %{url_effective}\n" -A "Mozilla/5.0" https://www.yapikredi.com.tr/yatirimci-kosesi/fon-bilgileri/YFBL1
+          grep -o -i -E "[a-z0-9/._-]*\.aspx/[A-Za-z]+|/api/[A-Za-z0-9/._-]+|BankSellsPrice|BankBuysPrice" /tmp/y.html | sort -u | head -40
+          grep -o -E "src=\"[^\"]+\.js[^\"]*\"" /tmp/y.html | head -30
+          curl -s -X POST -w "\n%{http_code}\n" -H 'Content-Type: application/json; charset=UTF-8' -H 'X-Requested-With: XMLHttpRequest' -H 'Origin: https://www.yapikredi.com.tr' -A "Mozilla/5.0" https://www.yapikredi.com.tr/yatirimci-kosesi/fon-detay.aspx/FundRiskData -d '{"fundCode":"YFBL1"}' | head -c 600
