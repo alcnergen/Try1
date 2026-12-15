@@ -530,9 +530,19 @@ main.gir > :nth-child(n+4) { animation-delay: 100ms; }
 @keyframes nabiz { 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
 .vx-kadran { position: relative; width: min(100%, 280px); margin: 6px auto 0; }
 .vx-svg { display: block; width: 100%; height: auto; overflow: visible; }
-.vx-zon path { fill: none; stroke-width: 12; }
-.vx-zon .bos { opacity: .2; }
-.vx-zon .bos { opacity: .2; }
+.vx-zon path { fill: none; stroke-width: 13; transition: stroke-width 200ms var(--ease-out); }
+.vx-zon g { cursor: pointer; transition: opacity 200ms var(--ease-out); }
+.vx-zon .bos { opacity: .42; }
+.vx-zon .sec { opacity: 1; }
+.vx-zon .sec path:not(.vx-hit) { stroke-width: 18; }
+.vx-zon .vx-hit { stroke: transparent; stroke-width: 34; pointer-events: stroke; -webkit-tap-highlight-color: transparent; }
+.vx-lejant { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 8px 0 6px; }
+.vx-lejant button { display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 6px; row-gap: 0; text-align: left; min-width: 0; padding: 7px 8px; border: 1px solid color-mix(in srgb, var(--c) 35%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--c) 10%, transparent); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background 160ms, transform 120ms; }
+.vx-lejant button:active { transform: scale(.97); }
+.vx-lejant button i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.vx-lejant button small { grid-column: 2; white-space: nowrap; color: var(--muted); font-weight: 500; font-size: 11px; font-variant-numeric: tabular-nums; }
+.vx-lejant button.on { background: color-mix(in srgb, var(--c) 24%, transparent); border-color: var(--c); }
+.vx-lejant button.simdi i { box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 35%, transparent); }
 .vx-gun { fill: none; stroke: var(--text); stroke-opacity: .35; stroke-width: 3.5; stroke-linecap: round; }
 .vx-ara { fill: none; stroke: var(--muted); stroke-opacity: .7; stroke-width: 2.5; stroke-linecap: round; }
 .vx-tick text { fill: var(--muted); font-size: 9px; text-anchor: middle; font-variant-numeric: tabular-nums; }
@@ -542,10 +552,12 @@ main.gir > :nth-child(n+4) { animation-delay: 100ms; }
 .vx-bolge { font-size: 15px; font-weight: 650; }
 .vx-deg { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text2); }
 .vx-deg.up { color: var(--up); } .vx-deg.down { color: var(--down); }
-.vx-not { text-align: center; font-size: 13px; color: var(--text2); margin: 2px auto 10px; max-width: 38ch; }
+.vx-not { font-size: 13px; color: var(--text2); margin: 0 0 10px; padding: 9px 11px; border-radius: 12px; border-left: 4px solid var(--c); background: color-mix(in srgb, var(--c) 10%, transparent); min-height: 58px; }
+.vx-not b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; color: var(--c); font-size: 13.5px; margin-bottom: 2px; }
+.vx-burada { font-size: 10.5px; font-weight: 600; color: var(--card); background: var(--c); padding: 1px 6px; border-radius: 99px; }
 .vx-bilgi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .vx-bilgi > div { display: grid; gap: 1px; padding: 9px 10px; border-radius: 12px; background: var(--tint); min-width: 0; }
 .vx-bilgi b { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .vx-bilgi .muted { font-size: 11px; }
-@media (max-width: 360px) { .vx-deger { font-size: 34px; } .vx-bilgi { gap: 6px; } .vx-bilgi > div { padding: 8px; } .vx-bilgi b { font-size: 13px; } .vx-bilgi .label { font-size: 10px; } .vx-bilgi .muted { font-size: 10.5px; } }
+@media (max-width: 360px) { .vx-lejant button { font-size: 12px; padding: 6px 7px; column-gap: 5px; } .vx-lejant button small { font-size: 10px; } .vx-deger { font-size: 34px; } .vx-bilgi { gap: 6px; } .vx-bilgi > div { padding: 8px; } .vx-bilgi b { font-size: 13px; } .vx-bilgi .label { font-size: 10px; } .vx-bilgi .muted { font-size: 10.5px; } }
 @media (prefers-reduced-motion: reduce) { .vx-nabiz { animation: none; } .vx-knob { transition: none; } }
