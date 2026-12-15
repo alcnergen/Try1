@@ -8,12 +8,12 @@ const MIN = 10, MAX = 50;          // çember ölçeği (dışı kenara yapış�
 const A0 = 150, SPAN = 240;        // derece: sol alttan başlayıp üstten sağ alta
 // Bölgeler: [alt, üst, ad, renk değişkeni, açıklama]
 export const BOLGELER = [
-  [MIN, 15, 'Sakin', '--vx1', 'Piyasa rahat. 12 altı aşırı rahatlık sayılır; ani düşüşlere açık olunabilir.'],
-  [15, 20, 'Normal', '--vx2', 'Olağan oynaklık.'],
-  [20, 25, 'Tedirgin', '--vx3', 'Endişe artıyor; dalgalanma ortalamanın üstünde.'],
-  [25, 30, 'Gergin', '--vx4', 'Belirgin korku; sert günler olağan.'],
-  [30, 40, 'Korku', '--vx5', '30 üstü panik bölgesi: geçmişte sonraki aylar için çoğu zaman iyi alım fırsatı oldu.'],
-  [40, MAX, 'Panik', '--vx6', 'Aşırı panik; tarihte nadir ve kısa süreli.'],
+  [MIN, 15, 'Sakin', '--vx1', 'Piyasa rahat, yatırımcı kaygısız. 12 altı aşırı rahatlık sayılır; böyle dönemlerin ardından ani sarsıntılar gelebilir.'],
+  [15, 20, 'Normal', '--vx2', 'Olağan oynaklık; uzun vadeli ortalama bu civarda. Piyasa kendi seyrinde.'],
+  [20, 25, 'Tedirgin', '--vx3', 'Endişe artıyor; günlük dalgalanmalar ortalamanın üstünde. Haber akışına duyarlı dönem.'],
+  [25, 30, 'Gergin', '--vx4', 'Belirgin korku; %1–2\'lik sert günler sıklaşır. Kademeli alım düşünenler için izleme bölgesi.'],
+  [30, 40, 'Korku', '--vx5', 'Yoğun korku. 30 üstü geçmişte sonraki aylar için çoğu zaman iyi alım fırsatı oldu.'],
+  [40, MAX, 'Panik', '--vx6', 'Aşırı panik (2008, 2020 gibi). Tarihte nadir ve genelde kısa süreli; dip bölgelerine denk gelir.'],
 ];
 export const bolge = (v) => BOLGELER.find(([a, b]) => v < b) || BOLGELER[BOLGELER.length - 1];
 
@@ -26,14 +26,15 @@ const saat = (d) => d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-
 const gunTR = (iso) => iso.split('-').reverse().join('.');
 
 /** Çember SVG'si: v değer, ara {min,max} son 1 yıl, gun {dusuk,yuksek} gün içi */
-export function cember(v, { ara, gun } = {}) {
+export function cember(v, { ara, gun, sec = null } = {}) {
   const ak = aci(v);
-  const zones = BOLGELER.map(([a, b, , c]) => {
+  const zones = BOLGELER.map(([a, b, , c], i) => {
     const s = aci(a) + (a === MIN ? 0 : 1.2), e = aci(b) - (b === MAX ? 0 : 1.2);
     const dolu = v >= a;
     // yalnızca iki dış uç yuvarlak; bölge sınırları düz kesilir. Saydamlık grupta: uç ile yay üst üste binip koyulaşmaz
     const uc = a === MIN ? nokta(A0, 84) : b === MAX ? nokta(A0 + SPAN, 84) : null;
-    return `<g class="${dolu ? 'dolu' : 'bos'}"><path d="${yay(s, e, 84)}" stroke="var(${c})"/>${uc ? `<circle cx="${uc[0].toFixed(2)}" cy="${uc[1].toFixed(2)}" r="6" fill="var(${c})"/>` : ''}</g>`;
+    // dokunma alanı: görünmez, kalın yay (parmakla rahat seçilsin)
+    return `<g class="${dolu ? 'dolu' : 'bos'}${sec === i ? ' sec' : ''}" data-z="${i}"><path d="${yay(s, e, 84)}" stroke="var(${c})"/>${uc ? `<circle cx="${uc[0].toFixed(2)}" cy="${uc[1].toFixed(2)}" r="6" fill="var(${c})"/>` : ''}<path class="vx-hit" d="${yay(aci(a), aci(b), 84)}"/></g>`;
   }).join('');
   const etiket = [10, 20, 30, 40, 50].map((t) => { const [x, y] = nokta(aci(t), 66); return `<text x="${x.toFixed(1)}" y="${(y + 3.5).toFixed(1)}">${t}</text>`; }).join('');
   const aralik = ara ? `<path class="vx-ara" d="${yay(aci(ara.min), Math.max(aci(ara.max), aci(ara.min) + 0.5), 74)}"/>` : '';
@@ -48,6 +49,7 @@ export function cember(v, { ara, gun } = {}) {
 // ---------- veri ----------
 let gunluk = null;   // [[tarih, kapanış], …]
 let canli = null;    // { fiyat, yuksek, dusuk, degisim, zaman }
+let secili = null;   // dokunulan bölgenin sırası; null = anlık değerin bölgesi
 async function gunlukYukle() {
   if (gunluk) return gunluk;
   try { const r = await fetch('data/series/G_VIX.json'); if (r.ok) gunluk = (await r.json()).points || null; } catch { /* çevrimdışı */ }
@@ -81,21 +83,26 @@ function ciz(el) {
   const v = canli?.fiyat ?? pts?.[pts.length - 1]?.[1];
   if (v == null) { el.querySelector('.vx-govde').innerHTML = '<p class="muted small">VIX verisi henüz yok.</p>'; return; }
   const st = istatistik(pts, v);
-  const [, , ad, renk, aciklama] = bolge(v);
+  const [, , ad, renk] = bolge(v);
+  const simdi = BOLGELER.indexOf(bolge(v));
+  const gi = secili ?? simdi;
+  const [ga, gb, gad, grenk, gacik] = BOLGELER[gi];
+  const aralikYazi = ga === MIN ? `${gb} altı` : gb === MAX ? `${ga} üstü` : `${ga} – ${gb}`;
   // Günlük değişim: TradingView'in verdiği; yoksa son günlük kapanışa göre
   const deg = canli?.degisim ?? (st && canli ? v / st.dunku - 1 : null);
   const fark = deg != null ? v - v / (1 + deg) : null;
   const yon = fark == null ? '' : fark > 0 ? 'down' : fark < 0 ? 'up' : ''; // VIX yükselişi = korku artışı
   el.querySelector('.vx-govde').innerHTML = `
     <div class="vx-kadran">
-      ${cember(v, { ara: st?.ara, gun: canli ? { dusuk: canli.dusuk, yuksek: canli.yuksek } : null })}
+      ${cember(v, { ara: st?.ara, gun: canli ? { dusuk: canli.dusuk, yuksek: canli.yuksek } : null, sec: secili })}
       <div class="vx-orta">
         <b class="vx-deger">${n2.format(v)}</b>
         <span class="vx-bolge" style="color:var(${renk})">${ad}</span>
         ${fark != null ? `<span class="vx-deg ${yon}">${fark > 0 ? '▲' : fark < 0 ? '▼' : '•'} ${n2.format(Math.abs(fark))} · %${n2.format(Math.abs(deg * 100))}</span>` : ''}
       </div>
     </div>
-    <p class="vx-not">${aciklama}</p>
+    <div class="vx-lejant" role="group" aria-label="VIX bölgeleri">${BOLGELER.map(([a, b, bad, c], i) => `<button type="button" data-z="${i}" class="${i === gi ? 'on' : ''}${i === simdi ? ' simdi' : ''}" style="--c:var(${c})" aria-pressed="${i === gi}"><i></i>${bad}<small>${a === MIN ? '<' + b : b === MAX ? a + '+' : a + '–' + b}</small></button>`).join('')}</div>
+    <p class="vx-not" style="--c:var(${grenk})" aria-live="polite"><b>${gad} · ${aralikYazi}${gi === simdi ? ' <span class="vx-burada">şu an burada</span>' : ''}</b>${gacik}</p>
     ${st ? `<div class="vx-bilgi">
       <div><span class="label">Son 1 yıl</span><b>${n1.format(st.ara.min)} – ${n1.format(st.ara.max)}</b><span class="muted">aralık</span></div>
       <div><span class="label">1 yıl içinde</span><b>%${n0.format(st.yuzde * 100)}</b><span class="muted">günden yüksek</span></div>
@@ -111,7 +118,7 @@ function ciz(el) {
 export const kart = () => `<section class="card vix" id="vix">
   <h2>Korku endeksi (VIX)</h2><div class="vx-durum muted small"></div>
   <div class="vx-govde"><div class="vx-kadran">${cember(MIN)}</div></div>
-  <details class="fold"><summary><h3>Nasıl okunur?</h3></summary><p class="muted small">VIX, S&amp;P 500 opsiyonlarından hesaplanan, önümüzdeki 30 gün için beklenen oynaklıktır; piyasa korktukça yükselir. Çemberdeki renkler bölgeleri, ince gri yay son 1 yılda görülen aralığı, kalın açık yay bugünün gün içi aralığını gösterir. Değer uygulama açıkken dakikada bir TradingView'den yenilenir (birkaç dakika gecikmeli olabilir) ve yaklaşık TSİ 11:15 – 00:15 arasında değişir; diğer saatlerde son değer görünür. VIX yükselişi kırmızı, düşüşü yeşil gösterilir. Yatırım tavsiyesi değildir.</p></details>
+  <details class="fold"><summary><h3>Nasıl okunur?</h3></summary><p class="muted small">VIX, S&amp;P 500 opsiyonlarından hesaplanan, önümüzdeki 30 gün için beklenen oynaklıktır; piyasa korktukça yükselir. Çemberdeki renkler bölgeleri gösterir; bir bölgeye ya da altındaki etiketlere dokununca ne anlama geldiği yazar. İnce gri yay son 1 yılda görülen aralığı, kalın açık yay bugünün gün içi aralığını gösterir. Değer uygulama açıkken dakikada bir TradingView'den yenilenir (birkaç dakika gecikmeli olabilir) ve yaklaşık TSİ 11:15 – 00:15 arasında değişir; diğer saatlerde son değer görünür. VIX yükselişi kırmızı, düşüşü yeşil gösterilir. Yatırım tavsiyesi değildir.</p></details>
 </section>`;
 
 let zamanlayici = null;
@@ -119,6 +126,14 @@ let zamanlayici = null;
 export async function bagla(root) {
   const el = root.querySelector('#vix');
   if (!el) return;
+  // Bölgeye (çemberde ya da altındaki etiketlerde) dokununca açıklaması; aynısına tekrar dokununca anlık bölgeye döner
+  el.addEventListener('click', (e) => {
+    const z = e.target.closest('[data-z]');
+    if (!z) return;
+    const i = +z.dataset.z;
+    secili = secili === i ? null : i;
+    ciz(el);
+  });
   if (gunluk || canli) ciz(el);
   await gunlukYukle();
   if (!el.isConnected) return;
