@@ -519,3 +519,33 @@ main.gir > :nth-child(n+4) { animation-delay: 100ms; }
 .cam .form input:not([type=checkbox]):not([type=radio]), .cam .form select, .cam .form textarea { background: var(--tint); border-color: var(--line); }
 .cam .form input:focus, .cam .form select:focus, .cam .form textarea:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
 .cam .form fieldset { border-color: var(--line); border-radius: 14px; }
+
+/* ================= VIX korku endeksi çemberi ================= */
+:root { --vx1: #1baf7a; --vx2: #2a9fd6; --vx3: #e0b000; --vx4: #ee7d1f; --vx5: #e0443e; --vx6: #a3195b; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --vx1: #33c48c; --vx2: #4fb3e8; --vx3: #f0c63a; --vx4: #f59a4a; --vx5: #f06a64; --vx6: #d8558f; } }
+:root[data-theme="dark"] { --vx1: #33c48c; --vx2: #4fb3e8; --vx3: #f0c63a; --vx4: #f59a4a; --vx5: #f06a64; --vx6: #d8558f; }
+.vix h2 { margin-bottom: 2px; }
+.vx-durum { display: flex; min-height: 16px; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.vx-nabiz { width: 7px; height: 7px; border-radius: 50%; background: var(--up); box-shadow: 0 0 0 0 color-mix(in srgb, var(--up) 60%, transparent); animation: nabiz 2s ease-out infinite; }
+@keyframes nabiz { 70% { box-shadow: 0 0 0 6px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+.vx-kadran { position: relative; width: min(100%, 280px); margin: 6px auto 0; }
+.vx-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.vx-zon path { fill: none; stroke-width: 12; }
+.vx-zon .bos { opacity: .2; }
+.vx-zon .bos { opacity: .2; }
+.vx-gun { fill: none; stroke: var(--text); stroke-opacity: .35; stroke-width: 3.5; stroke-linecap: round; }
+.vx-ara { fill: none; stroke: var(--muted); stroke-opacity: .7; stroke-width: 2.5; stroke-linecap: round; }
+.vx-tick text { fill: var(--muted); font-size: 9px; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.vx-knob { fill: var(--card); stroke: var(--c); stroke-width: 4; filter: drop-shadow(0 1px 3px rgb(0 0 0 / .25)); transition: cx 600ms var(--ease-out), cy 600ms var(--ease-out); }
+.vx-orta { position: absolute; inset: 34% 0 auto; display: grid; justify-items: center; gap: 1px; text-align: center; pointer-events: none; }
+.vx-deger { font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.vx-bolge { font-size: 15px; font-weight: 650; }
+.vx-deg { font-size: 12.5px; font-variant-numeric: tabular-nums; color: var(--text2); }
+.vx-deg.up { color: var(--up); } .vx-deg.down { color: var(--down); }
+.vx-not { text-align: center; font-size: 13px; color: var(--text2); margin: 2px auto 10px; max-width: 38ch; }
+.vx-bilgi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.vx-bilgi > div { display: grid; gap: 1px; padding: 9px 10px; border-radius: 12px; background: var(--tint); min-width: 0; }
+.vx-bilgi b { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vx-bilgi .muted { font-size: 11px; }
+@media (max-width: 360px) { .vx-deger { font-size: 34px; } .vx-bilgi { gap: 6px; } .vx-bilgi > div { padding: 8px; } .vx-bilgi b { font-size: 13px; } .vx-bilgi .label { font-size: 10px; } .vx-bilgi .muted { font-size: 10.5px; } }
+@media (prefers-reduced-motion: reduce) { .vx-nabiz { animation: none; } .vx-knob { transition: none; } }

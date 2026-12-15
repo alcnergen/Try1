@@ -9,9 +9,10 @@ import {
 import { lineChart, legend } from './chart.js';
 import * as yorum from './yorum.js';
 import { simge } from './simge.js';
+import * as vix from './vix.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.14.16';
+export const APP_VERSION = '2026.12.15.1';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -307,10 +308,12 @@ function ozet(root) {
     </div>
   </section>
   ${wealthCard(ccy)}
+  ${vix.kart()}
   <section class="card"><div class="row between"><h2>Değer gelişimi</h2></div><div id="rng"></div><div id="ch1" class="chart"></div><div id="lg1"></div></section>
   <section class="card"><h2>Yatırımlar</h2><div id="hold"></div></section>
   <section class="card"><div class="row between"><h2>Günlük kayıt</h2><span class="muted small">Her gün otomatik</span></div><div id="hist"></div></section>
   `));
+  vix.bagla(root);
   root.querySelectorAll('[data-ccy]').forEach((b) => (b.onclick = () => { S.settings.ccy = b.dataset.ccy; persist(); render(); }));
   root.querySelector('#rng').append(chips('Dönem', RANGES.filter(([k]) => ['1A', '3A', '6A', '1Y', 'ALL'].includes(k)), ui.ozetRange, (k) => { ui.ozetRange = k; render(); }));
 
