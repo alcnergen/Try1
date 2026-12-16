@@ -1,15 +1,18 @@
 {
- "guncelleme": "2026-12-15T20:55:20.031Z",
+ "guncelleme": "2026-12-16T01:04:51.947Z",
  "seriler": {
   "TGT": {
    "ad": "GARANTİ PORTFÖY KISA VADELİ BORÇLANMA ARAÇLARI FONU",
    "tur": "fon",
    "pb": "TRY",
+   "erken": [
+    "2026-12-16"
+   ],
    "kaynak": "tefas:TGT",
    "ilk": "2021-10-18",
-   "son": "2026-12-15",
-   "deger": 0.132706,
-   "adet": 1299
+   "son": "2026-12-16",
+   "deger": 0.132851,
+   "adet": 1300
   },
   "YFBL1": {
    "ad": "YAPI KREDİ PORTFÖY PARA PİYASASI FONU",
@@ -37,9 +40,9 @@
    "pb": "TRY",
    "kaynak": "tv:FX_IDC:USDTRY",
    "ilk": "2010-01-29",
-   "son": "2026-12-15",
-   "deger": 51.2442,
-   "adet": 4403
+   "son": "2026-12-16",
+   "deger": 51.25519,
+   "adet": 4404
   },
   "EURTRY": {
    "ad": "Euro/TL",
@@ -47,9 +50,9 @@
    "pb": "TRY",
    "kaynak": "tv:FX_IDC:EURTRY",
    "ilk": "2010-02-01",
-   "son": "2026-12-15",
-   "deger": 55.22282,
-   "adet": 4402
+   "son": "2026-12-16",
+   "deger": 55.14907,
+   "adet": 4403
   },
   "JPYTRY": {
    "ad": "Yen/TL",
@@ -57,9 +60,9 @@
    "pb": "TRY",
    "kaynak": "tv:FX_IDC:JPYTRY",
    "ilk": "2010-01-27",
-   "son": "2026-12-15",
-   "deger": 0.316709,
-   "adet": 4403
+   "son": "2026-12-16",
+   "deger": 0.31682,
+   "adet": 4404
   },
   "GOLD": {
    "ad": "Altın (ons, $)",
@@ -67,9 +70,9 @@
    "pb": "TRY",
    "kaynak": "tv:TVC:GOLD",
    "ilk": "2009-05-27",
-   "son": "2026-12-15",
-   "deger": 3706.54,
-   "adet": 4421
+   "son": "2026-12-16",
+   "deger": 3695.091,
+   "adet": 4422
   },
   "XU100": {
    "ad": "BIST 100",
@@ -88,7 +91,7 @@
    "kaynak": "tv:SP:SPX",
    "ilk": "2016-07-01",
    "son": "2026-12-15",
-   "deger": 6933.87,
+   "deger": 6893.46,
    "adet": 2629
   },
   "NDX": {
@@ -98,7 +101,7 @@
    "kaynak": "tv:NASDAQ:NDX",
    "ilk": "2009-05-20",
    "son": "2026-12-15",
-   "deger": 25920.5845,
+   "deger": 25728.4793,
    "adet": 4421
   },
   "DAX": {
@@ -117,9 +120,9 @@
    "pb": "TRY",
    "kaynak": "tv:TVC:NI225",
    "ilk": "2008-11-12",
-   "son": "2026-12-15",
-   "deger": 58197.99,
-   "adet": 4420
+   "son": "2026-12-16",
+   "deger": 57166.86,
+   "adet": 4421
   },
   "MSCIW": {
    "ad": "MSCI Dünya (URTH)",
@@ -128,7 +131,7 @@
    "kaynak": "tv:AMEX:URTH",
    "ilk": "2012-01-12",
    "son": "2026-12-15",
-   "deger": 187.2,
+   "deger": 186.8,
    "adet": 3556
   },
   "BTCUSD": {
@@ -137,9 +140,9 @@
    "pb": "TRY",
    "kaynak": "tv:BITSTAMP:BTCUSD",
    "ilk": "2014-10-22",
-   "son": "2026-12-15",
-   "deger": 45400.55,
-   "adet": 4435
+   "son": "2026-12-16",
+   "deger": 44423.17,
+   "adet": 4436
   },
   "XRPUSD": {
    "ad": "Ripple XRP ($)",
@@ -147,9 +150,9 @@
    "pb": "TRY",
    "kaynak": "tv:BITSTAMP:XRPUSD",
    "ilk": "2014-09-28",
-   "son": "2026-12-15",
-   "deger": 0.7558,
-   "adet": 4435
+   "son": "2026-12-16",
+   "deger": 0.73645,
+   "adet": 4436
   },
   "SILVER": {
    "ad": "Gümüş (ons, $)",
@@ -157,9 +160,9 @@
    "pb": "TRY",
    "kaynak": "tv:TVC:SILVER",
    "ilk": "2009-05-29",
-   "son": "2026-12-15",
-   "deger": 42.852,
-   "adet": 4418
+   "son": "2026-12-16",
+   "deger": 42.515,
+   "adet": 4419
   },
   "K_SMH": {
    "ad": "VanEck Semiconductor ETF (SMH)",
@@ -168,7 +171,7 @@
    "kaynak": "tv:NASDAQ:SMH",
    "ilk": "2009-05-22",
    "son": "2026-12-15",
-   "deger": 412.42,
+   "deger": 409.58,
    "adet": 4419
   },
   "K_NVDA": {
@@ -178,7 +181,7 @@
    "kaynak": "tv:NASDAQ:NVDA",
    "ilk": "2009-05-22",
    "son": "2026-12-15",
-   "deger": 119.85,
+   "deger": 119.22,
    "adet": 4419
   },
   "K_IGV": {
@@ -188,7 +191,7 @@
    "kaynak": "tv:AMEX:IGV",
    "ilk": "2009-05-22",
    "son": "2026-12-15",
-   "deger": 96.76,
+   "deger": 96.6,
    "adet": 4419
   },
   "K_DRAM": {
@@ -198,7 +201,7 @@
    "kaynak": "tv:AMEX:DRAM",
    "ilk": "2026-04-06",
    "son": "2026-12-15",
-   "deger": 38.57,
+   "deger": 38.5,
    "adet": 177
   },
   "K_NASA": {
@@ -208,7 +211,7 @@
    "kaynak": "tv:AMEX:NASA",
    "ilk": "2026-03-31",
    "son": "2026-12-15",
-   "deger": 19.46,
+   "deger": 19.37,
    "adet": 180
   },
   "K_QQQM": {
@@ -218,7 +221,7 @@
    "kaynak": "tv:NASDAQ:QQQM",
    "ilk": "2020-10-13",
    "son": "2026-12-15",
-   "deger": 258.785,
+   "deger": 257.95,
    "adet": 1551
   },
   "K_CIBR": {
@@ -228,7 +231,7 @@
    "kaynak": "tv:NASDAQ:CIBR",
    "ilk": "2015-07-07",
    "son": "2026-12-15",
-   "deger": 106.84,
+   "deger": 106.77,
    "adet": 2879
   },
   "K_IBB": {
@@ -238,7 +241,7 @@
    "kaynak": "tv:NASDAQ:IBB",
    "ilk": "2009-06-19",
    "son": "2026-12-15",
-   "deger": 215.33,
+   "deger": 215.01,
    "adet": 4400
   },
   "K_ANT": {
@@ -248,7 +251,7 @@
    "kaynak": "tv:NASDAQ:ANT",
    "ilk": "2026-11-19",
    "son": "2026-12-15",
-   "deger": 130.02,
+   "deger": 129.22,
    "adet": 18
   },
   "TUFE": {
@@ -278,7 +281,7 @@
    "kaynak": "tv:TVC:VIX",
    "ilk": "2009-07-06",
    "son": "2026-12-15",
-   "deger": 25.01,
+   "deger": 25.39,
    "adet": 4412
   },
   "G_DXY": {
@@ -287,9 +290,9 @@
    "pb": "TRY",
    "kaynak": "tv:TVC:DXY",
    "ilk": "2009-07-20",
-   "son": "2026-12-15",
-   "deger": 105.755,
-   "adet": 4413
+   "son": "2026-12-16",
+   "deger": 105.803,
+   "adet": 4414
   },
   "G_PETROL": {
    "ad": "Ham petrol (WTI)",
@@ -297,9 +300,9 @@
    "pb": "TRY",
    "kaynak": "tv:TVC:USOIL",
    "ilk": "2009-06-08",
-   "son": "2026-12-15",
-   "deger": 75.93,
-   "adet": 4412
+   "son": "2026-12-16",
+   "deger": 75.96,
+   "adet": 4413
   },
   "G_US10Y": {
    "ad": "ABD 10 yıllık tahvil faizi",
@@ -307,9 +310,9 @@
    "pb": "TRY",
    "kaynak": "tv:TVC:US10Y",
    "ilk": "2008-09-23",
-   "son": "2026-12-15",
-   "deger": 4.835,
-   "adet": 4411
+   "son": "2026-12-16",
+   "deger": 4.827,
+   "adet": 4412
   },
   "G_US02Y": {
    "ad": "ABD 2 yıllık tahvil faizi",
@@ -317,9 +320,9 @@
    "pb": "TRY",
    "kaynak": "tv:TVC:US02Y",
    "ilk": "2009-05-15",
-   "son": "2026-12-15",
-   "deger": 4.685,
-   "adet": 4264
+   "son": "2026-12-16",
+   "deger": 4.668,
+   "adet": 4265
   },
   "G_FED": {
    "ad": "Fed politika faizi",
