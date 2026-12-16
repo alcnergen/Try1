@@ -51,6 +51,7 @@ export async function loadMarket(fundCodes) {
   try { market.index = await getJSON('data/index.json'); } catch (e) { market.errors.push('Veri dizini yok (Actions henüz çalışmamış olabilir)'); }
   try { market.gorus = await getJSON('data/gorus.json'); } catch { market.gorus = null; }
   try { market.olcer = await getJSON('data/olcer.json'); } catch { market.olcer = null; }
+  try { market.beklenti = await getJSON('data/beklenti.json'); } catch { market.beklenti = null; }
   // telefonda anlık çekilmiş daha yeni görüş varsa o kullanılır
   try { const c = JSON.parse(localStorage.getItem('portfoy.gorus')); if (c?.guncelleme > (market.gorus?.guncelleme || '')) market.gorus = withHoldings(c, market.gorus); } catch { /* yok */ }
   const ids = new Set([...fundCodes, ...BENCH_SERIES, 'EURTRY', 'JPYTRY', 'MEVFAIZ']);

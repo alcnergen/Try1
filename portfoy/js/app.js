@@ -12,7 +12,7 @@ import { simge } from './simge.js';
 import * as vix from './vix.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.16.1';
+export const APP_VERSION = '2026.12.16.2';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -1068,17 +1068,45 @@ function olcerCard(root) {
 }
 
 // ---------- Faiz: TCMB ve Fed patikasına göre 12 ayda TL fonu ile dolarda beklemenin karşılaştırması ----------
+// Senaryolar otomatik: Baz = TCMB Piyasa Katılımcıları Anketi'nin 12 ay sonrası ortancası; Hızlı indirim = ortanca − 1,5 standart sapma;
+// Sıkı / şok = ortanca + anketin son 24 sonuçlanmış tahmindeki tipik ıskası (en az 1,5 standart sapma). Veri yoksa sabit değerler.
 const FAIZ_VARSAYILAN = [
   { ad: 'Hızlı indirim', tcmbSon: 26, enf: 0.22, kur: 0.15 },
   { ad: 'Baz', tcmbSon: 30, enf: 0.25, kur: 0.2 },
   { ad: 'Sıkı / şok', tcmbSon: 40, enf: 0.33, kur: 0.32 },
 ];
+const AY_ADI = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+const ayTR = (ay) => { const [y, m] = ay.split('-'); return `${AY_ADI[+m - 1]} ${y}`; };
+function faizBeklenti(usdNow) {
+  const B = M.beklenti;
+  const g = B?.tr?.gecmis, son = g?.[g.length - 1];
+  const fedV = B?.fed?.vadeli || [];
+  const fed12 = fedV[11]?.[1] ?? fedV[fedV.length - 1]?.[1] ?? null;
+  if (!son || !usdNow) return { fed12, fedV };
+  const [ay, t, e, u, tS, eS, uS] = son;
+  const sp = B.tr.sapma || {};
+  const genis = (s, iska) => Math.max(1.5 * (s || 0), iska || 0);
+  const kur = (x) => x / usdNow - 1;
+  const sen = [
+    { ad: 'Hızlı indirim', tcmbSon: t - 1.5 * (tS || 2), enf: (e - 1.5 * (eS || 2)) / 100, kur: kur(u - 1.5 * (uS || u * 0.02)) },
+    { ad: 'Baz', tcmbSon: t, enf: e / 100, kur: kur(u) },
+    { ad: 'Sıkı / şok', tcmbSon: t + genis(tS, sp.tcmb), enf: (e + genis(eS, sp.tufe)) / 100, kur: kur(u * (1 + Math.max(1.5 * (uS || 0) / u, sp.usd || 0, 0.03))) },
+  ].map((x) => ({ ...x, tcmbSon: Math.round(x.tcmbSon * 4) / 4, enf: Math.round(x.enf * 1000) / 1000 }));
+  // 12 ay önceki anket ve bugün gerçekleşen
+  const once = g.find((r) => r[0] === (() => { const [y, m] = ay.split('-').map(Number); return `${y - 1}-${String(m).padStart(2, '0')}`; })());
+  return { ay, t, e, u, sen, sp, once, fed12, fedV };
+}
 function faizCard(root) {
   const tr = M.olcer?.tr || {};
   const tcmb = tr.tcmb ?? 36, mev = tr.mevduat ?? (tr.mevduatNet != null ? (tr.mevduatNet / 0.825) * 100 : tcmb), fed = tr.fed ?? 4;
-  const fs = S.settings.faiz || {};
-  const sen = FAIZ_VARSAYILAN.map((d, i) => ({ ...d, ...(fs.s?.[i] || {}), ad: d.ad }));
-  const fedSon = fs.fedSon ?? Math.max(0, fed - 0.5);
+  const usdNow = C.usdNow;
+  const bk = faizBeklenti(usdNow);
+  const oto = bk.sen || FAIZ_VARSAYILAN;
+  // v:2 → otomatik senaryolar döneminde kaydedilmiş elle değerler (eskileri sabit varsayımların üstüne yazılmıştı)
+  const fs = S.settings.faiz?.v === 2 ? S.settings.faiz : {};
+  const elle = !!(fs.s?.some(Boolean) || fs.fedSon != null);
+  const sen = oto.map((d, i) => ({ ...d, ...(fs.s?.[i] || {}), ad: d.ad }));
+  const fedSon = fs.fedSon ?? bk.fed12 ?? Math.max(0, fed - 0.5);
   const dg = M.olcer?.sinama?.dagilim?.tl;
   const cur = holdingShares(), tlTut = cur.tot * cur.tl;
   const res = sen.map((x) => ({ ...x, ...faizSenaryo({ tcmb, tcmbSon: x.tcmbSon, mevFark: mev - tcmb, vergi: S.settings.tax, enf: x.enf, kur: x.kur, fed, fedSon }) }));
@@ -1088,44 +1116,84 @@ function faizCard(root) {
   const maxG = Math.max(r.tlNet, r.dolarTL, 0.01);
   const bar = (ad, g, tut, c) => `<div class="cmp-row"><div class="row between"><span>${ad}</span><b class="${cls(g)}">${pct(g, 1)}${tlTut > 0 ? ` <span class="muted small">${signMoney(tut, 'TRY', 0)}</span>` : ''}</b></div><span class="cmp-bar"><i style="width:${Math.max(0, (g / maxG) * 100)}%;background:${c}"></i></span></div>`;
   const tdS = (f) => res.map((x) => `<td>${f(x)}</td>`).join('');
+  const tufeSon = tr.tufeYillik != null ? tr.tufeYillik * 100 : null;
+  const aciklama = ['anket ortancasının altı: beklentiden hızlı dezenflasyon ve indirim', 'piyasa katılımcılarının ortanca beklentisi', 'anketin son iki yıldaki tipik ıskası kadar kötüsü'];
+
+  const beklentiKutu = bk.sen ? `
+    <div class="fz-bek">
+      <div class="row between fz-bek-bas"><b>Piyasa beklentisi · 12 ay sonra</b><span class="muted small">${ayTR(bk.ay)} anketi</span></div>
+      <div class="vx-bilgi fz-dort">
+        <div><span class="label">TCMB faizi</span><b>%${num(bk.t, 1)}</b><span class="muted">bugün %${num(tcmb, 1)}</span></div>
+        <div><span class="label">Enflasyon</span><b>%${num(bk.e, 1)}</b><span class="muted">${tufeSon != null ? `son %${num(tufeSon, 1)}` : 'yıllık'}</span></div>
+        <div><span class="label">Dolar/TL</span><b>${num(bk.u, 2)}</b><span class="muted">${usdNow ? `bugün ${num(usdNow, 2)}` : ''}</span></div>
+        <div><span class="label">Fed faizi</span><b>${bk.fed12 != null ? `%${num(bk.fed12, 2)}` : '—'}</b><span class="muted">bugün %${num(fed, 2)}</span></div>
+      </div>
+    </div>` : '';
+
+  // Geçen yılın anketi ne bekliyordu, ne oldu
+  const o = bk.once;
+  const isabet = o ? (() => {
+    const satir = (ad, bek, ger, f, fark) => `<tr><td>${ad}</td><td>${f(bek)}</td><td><b>${ger != null ? f(ger) : '—'}</b></td><td class="${ger == null ? '' : fark(bek, ger) > 0 ? 'down' : fark(bek, ger) < 0 ? 'up' : ''}">${ger != null ? sgn(fark(bek, ger), 1) : ''}</td></tr>`;
+    const yuz = (x) => `%${num(x, 1)}`;
+    const sp = bk.sp || {};
+    return `<details class="fold"><summary><h3>Beklenen ve gerçekleşen</h3></summary>
+      <p class="muted small">${ayTR(o[0])} anketinde 12 ay sonrası için beklenen ile bugünkü değerler.</p>
+      <div class="tbl-wrap"><table class="tbl fz-out"><thead><tr><th></th><th>Beklenen</th><th>Gerçekleşen</th><th>Fark</th></tr></thead><tbody>
+        ${satir('TCMB faizi', o[1], tcmb, yuz, (b, g) => g - b)}
+        ${satir('Enflasyon', o[2], tufeSon, yuz, (b, g) => g - b)}
+        ${satir('Dolar/TL', o[3], usdNow, (x) => num(x, 2), (b, g) => (g / b - 1) * 100)}
+      </tbody></table></div>
+      ${sp.adet ? `<p class="small">Son ${sp.adet} sonuçlanmış ankette 12 ay sonrası tahmini, gerçekleşenden ortanca olarak faizde <b>${num(sp.tcmb, 1)} puan</b>, enflasyonda <b>${num(sp.tufe, 1)} puan</b>, dolar/TL'de <b>%${num(sp.usd * 100, 1)}</b> saptı. "Sıkı / şok" senaryosu bu ıskayı esas alır.</p>` : ''}
+      <p class="muted small">Fark sütununda kırmızı, gerçekleşenin beklenenden yüksek (TL için kötü) olduğunu gösterir. Enflasyonda son açıklanan yıllık TÜFE kullanılır.</p>
+    </details>`;
+  })() : '';
 
   root.append(h(`<section class="card faiz">
     <h2>Faizler değişirse?</h2>
     <p class="muted small">Bugün TCMB %${num(tcmb, 1)}, mevduat %${num(mev, 1)}, Fed %${num(fed, 2)}. Bir senaryo seç; 12 ay sonra TL fonlarında kalmakla doları tutmayı karşılaştırır.</p>
+    ${beklentiKutu}
     <div class="seg full fz-seg" role="group" aria-label="Senaryo">${res.map((x, j) => `<button type="button" data-fz="${j}" class="${j === i ? 'on' : ''}">${esc(x.ad)}</button>`).join('')}</div>
-    <p class="chips-line muted small">TCMB %${num(tcmb, 0)} → <b>%${num(r.tcmbSon, 1)}</b> · enflasyon <b>%${num(r.enf * 100, 0)}</b> · dolar/TL <b>+%${num(r.kur * 100, 0)}</b></p>
+    <p class="chips-line muted small">TCMB %${num(tcmb, 0)} → <b>%${num(r.tcmbSon, 1)}</b> · enflasyon <b>%${num(r.enf * 100, 0)}</b> · dolar/TL <b>${r.kur >= 0 ? '+' : '−'}%${num(Math.abs(r.kur) * 100, 0)}</b>${usdNow ? ` (${num(usdNow * (1 + r.kur), 2)})` : ''}</p>
+    ${bk.sen && !(elle && fs.s?.[i]) ? `<p class="muted small fz-acik">${aciklama[i]}</p>` : ''}
     <p class="lead">${kazanan ? 'TL fonlarında kalmak' : 'Doları tutmak'} <b class="${kazanan ? 'up' : 'down'}">${num(Math.abs(r.fark) * 100, 1)} puan</b> daha kazançlı.</p>
     ${bar('TL fonu / mevduat', r.tlNet, tlKazanc, 'var(--s3)')}
     ${bar('Dolarda bekleme', r.dolarTL, usdKazanc, 'var(--s1)')}
     <p class="small">TL fonlarının enflasyona göre getirisi <b class="${cls(r.reel)}">${pct(r.reel, 1)}</b>.${dg ? ` 12 ay sonra TL ölçeri ${r.tlOlcer}: <b>${lc(baremEtiket(r.tlOlcer, dg))}</b>.` : ''}</p>
     ${tlTut > 0 ? `<p class="muted small">Tutarlar bugünkü TL fonların (${money(tlTut, 'TRY', 0)}) için, stopaj sonrası.</p>` : ''}
+    ${isabet}
     <details class="fold"><summary><h3>Varsayımları değiştir</h3></summary>
+      ${elle ? '<p class="small"><b>Kendi değerlerin kullanılıyor.</b> Otomatik beklentilere dönmek için "Otomatiğe dön"e bas.</p>' : bk.sen ? '<p class="muted small">Değerler her gün otomatik güncellenir. Değiştirirsen senin değerlerin kullanılır.</p>' : ''}
       <form id="fzf" class="form">
         <label>${esc(r.ad)}: TCMB faizi 12 ay sonra (%)<input name="t" inputmode="decimal" value="${num(r.tcmbSon, 1)}"></label>
         <label>Yıllık enflasyon (%)<input name="e" inputmode="decimal" value="${num(r.enf * 100, 1)}"></label>
         <label>Dolar/TL artışı (%)<input name="k" inputmode="decimal" value="${num(r.kur * 100, 1)}"></label>
         <label>Fed faizi 12 ay sonra (%, tüm senaryolar)<input name="fed" inputmode="decimal" value="${num(fedSon, 2)}"></label>
-        <div class="row gap"><button class="btn" type="submit">Hesapla</button><button class="btn ghost" type="button" id="fzr">Varsayılana dön</button></div>
+        <div class="row gap"><button class="btn" type="submit">Hesapla</button><button class="btn ghost" type="button" id="fzr">${bk.sen ? 'Otomatiğe dön' : 'Varsayılana dön'}</button></div>
       </form></details>
     <details class="fold"><summary><h3>Üç senaryo yan yana</h3></summary>
       <div class="tbl-wrap"><table class="tbl fz-out"><thead><tr><th>12 ayda</th>${res.map((x) => `<th>${esc(x.ad.split(' ')[0])}</th>`).join('')}</tr></thead><tbody>
         <tr><td>TCMB sonra</td>${tdS((x) => `%${num(x.tcmbSon, 1)}`)}</tr>
+        <tr><td>Enflasyon</td>${tdS((x) => `%${num(x.enf * 100, 1)}`)}</tr>
+        <tr><td>Dolar/TL</td>${tdS((x) => (usdNow ? num(usdNow * (1 + x.kur), 2) : pct(x.kur, 0)))}</tr>
         <tr><td>TL fonu (net)</td>${tdS((x) => `<b class="${cls(x.tlNet)}">${pct(x.tlNet, 1)}</b>`)}</tr>
         <tr><td>Dolarda (TL)</td>${tdS((x) => pct(x.dolarTL, 1))}</tr>
         <tr><td>TL − dolar (puan)</td>${tdS((x) => `<b class="${cls(x.fark)}">${sgn(x.fark * 100)}</b>`)}</tr>
         <tr><td>Reel</td>${tdS((x) => `<span class="${cls(x.reel)}">${pct(x.reel, 1)}</span>`)}</tr>
         <tr><td>TL ölçeri sonra</td>${tdS((x) => `<b>${x.tlOlcer}</b>`)}</tr>
       </tbody></table></div></details>
-    <p class="muted small">Faizler bugünden seçtiğin seviyeye 12 ayda kademeli gider. Para piyasası fonları faiz değişimini birkaç haftada yansıtır; uzun vadeli tahvil fonları indirimde değer kazanır. Hisse ve altın getirisi dahil değildir.</p>
+    <p class="muted small">Faizler bugünden seçtiğin seviyeye 12 ayda kademeli gider. Para piyasası fonları faiz değişimini birkaç haftada yansıtır; uzun vadeli tahvil fonları indirimde değer kazanır. Hisse ve altın getirisi dahil değildir.${bk.sen ? ` Kaynak: TCMB Piyasa Katılımcıları Anketi (EVDS, 12 ay sonrası ortanca)${bk.fed12 != null ? ' ve Fed fonları vadeli işlemleri' : ''}; her gün otomatik güncellenir.` : ''} Yatırım tavsiyesi değildir.</p>
   </section>`));
   root.querySelectorAll('[data-fz]').forEach((b) => (b.onclick = () => { ui.faizSen = +b.dataset.fz; rerender(); }));
   const form = root.querySelector('#fzf');
   form.onsubmit = (e) => {
     e.preventDefault();
     const fd = new FormData(form), v = (k, def) => { const x = parseNum(fd.get(k)); return Number.isFinite(x) ? x : def; };
-    const s = sen.map(({ tcmbSon, enf, kur }) => ({ tcmbSon, enf, kur }));
-    s[i] = { tcmbSon: v('t', r.tcmbSon), enf: v('e', r.enf * 100) / 100, kur: v('k', r.kur * 100) / 100 };
-    S.settings.faiz = { fedSon: v('fed', fedSon), s };
+    const s = [0, 1, 2].map((j) => fs.s?.[j] || null);
+    const yeni = { tcmbSon: v('t', r.tcmbSon), enf: v('e', r.enf * 100) / 100, kur: v('k', r.kur * 100) / 100 };
+    const ayni = Math.abs(yeni.tcmbSon - oto[i].tcmbSon) < 0.05 && Math.abs(yeni.enf - oto[i].enf) < 0.0005 && Math.abs(yeni.kur - oto[i].kur) < 0.0005;
+    s[i] = ayni ? null : yeni;
+    const fedYeni = v('fed', fedSon);
+    S.settings.faiz = { v: 2, s, ...(bk.fed12 == null || Math.abs(fedYeni - bk.fed12) >= 0.005 ? { fedSon: fedYeni } : {}) };
     persist(); rerender();
   };
   root.querySelector('#fzr').onclick = () => { delete S.settings.faiz; persist(); rerender(); };

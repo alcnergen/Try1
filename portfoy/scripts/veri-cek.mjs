@@ -527,6 +527,71 @@ async function updateOlcer(varliklar) {
   log(`ölçer: ABD ${son.abd.skor} · altın ${son.altin.skor} · TL ${son.tl.skor} (${Object.keys(rows).length} veri)`);
 }
 
+// ---------- Faiz beklentileri (data/beklenti.json): TCMB Piyasa Katılımcıları Anketi + Fed vadeli işlemleri ----------
+// Anket: EVDS'nin açık veri ucu (anahtarsız). Kodlar 12 ay sonrası için ortanca (M) ve standart sapma (S).
+const ANKET = { tcmb: 'TP.BEK.S04.D', tufe: 'TP.BEK.S01.E', usd: 'TP.BEK.S05.C' };
+const ZQ_AY = 'FGHJKMNQUVXZ';
+async function anketCek() {
+  const kod = Object.values(ANKET).flatMap((k) => [`${k}.M`, `${k}.S`]);
+  const bas = new Date(); bas.setUTCFullYear(bas.getUTCFullYear() - 6);
+  const g = (d) => `${String(d.getUTCDate()).padStart(2, '0')}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${d.getUTCFullYear()}`;
+  const res = await fetchRetry('https://evds3.tcmb.gov.tr/igmevdsms-dis/fe', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evds3.tcmb.gov.tr', Referer: 'https://evds3.tcmb.gov.tr/' },
+    body: JSON.stringify({ type: 'json', series: kod.join('-'), aggregationTypes: kod.map(() => 'last').join('-'), formulas: kod.map(() => '0').join('-'), startDate: g(bas), endDate: g(new Date()), frequency: '5', decimalSeperator: '.', decimal: '2', dateFormat: '0', lang: 'tr', yon: null, sira: null, ozelFormuller: [], groupSeperator: true, isRaporSayfasi: false }),
+  });
+  const j = await res.json();
+  const v = (it, k) => { const x = parseFloat(String(it[k.replaceAll('.', '_')] ?? '').replace(/,/g, '')); return Number.isFinite(x) ? x : null; };
+  // [ay, tcmb, tüfe, dolar/TL, tcmbS, tüfeS, usdS] — 12 ay sonrası ortanca ve standart sapma
+  const gecmis = (j.items || []).map((it) => [it.Tarih, ...['tcmb', 'tufe', 'usd'].map((a) => v(it, `${ANKET[a]}.M`)), ...['tcmb', 'tufe', 'usd'].map((a) => v(it, `${ANKET[a]}.S`))])
+    .filter((r) => /^\d{4}-\d{2}$/.test(r[0]) && r[1] != null);
+  if (!gecmis.length) throw new Error('anket verisi boş');
+  return { kaynak: 'TCMB Piyasa Katılımcıları Anketi (EVDS), 12 ay sonrası ortanca', gecmis };
+}
+// Anketin 12 ay sonrası tahminleri gerçekleşenle karşılaştırılır: [ay, tcmbG, tüfeG, usdG] (dönem bitmemişse null)
+// ve son 24 sonuçlanmış tahminin ortanca mutlak sapması (senaryo genişliği için)
+async function anketIsabet(gecmis) {
+  const pts = async (id) => (await loadSeries(id))?.points || [];
+  const [tcmb, tufe, usd] = await Promise.all([pts('G_TCMB'), pts('TUFE'), pts('USDTRY')]);
+  const buAy = iso(new Date()).slice(0, 7);
+  const ayEkle = (ay, n) => { const [y, m] = ay.split('-').map(Number); const d = new Date(Date.UTC(y, m - 1 + n, 1)); return d.toISOString().slice(0, 7); };
+  const ayDeger = (p, ay) => { let v = null; for (const [d, x] of p) { if (d.slice(0, 7) <= ay) v = x; else break; } return v; };
+  const tufeAy = Object.fromEntries(tufe.map(([d, x]) => [d.slice(0, 7), x]));
+  const g = gecmis.map(([ay]) => {
+    const h = ayEkle(ay, 12);
+    if (h >= buAy) return [ay, null, null, null];
+    const e = tufeAy[h] && tufeAy[ayEkle(h, -12)] ? Math.round((tufeAy[h] / tufeAy[ayEkle(h, -12)] - 1) * 10000) / 100 : null;
+    return [ay, ayDeger(tcmb, h), e, ayDeger(usd, h)];
+  });
+  const son = gecmis.map((r, i) => [r, g[i]]).filter(([, x]) => x[1] != null).slice(-24);
+  const med = (a) => { const b = a.filter(Number.isFinite).sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : null; };
+  const sapma = {
+    tcmb: med(son.map(([r, x]) => Math.abs(x[1] - r[1]))),
+    tufe: med(son.map(([r, x]) => (x[2] != null ? Math.abs(x[2] - r[2]) : NaN))),
+    usd: med(son.map(([r, x]) => (x[3] != null && r[3] ? Math.abs(x[3] / r[3] - 1) : NaN))),
+    adet: son.length,
+  };
+  return { gercek: g, sapma };
+}
+async function fedVadeli() {
+  // 30 günlük Fed fonları vadelileri: fiyat = 100 − o ayın ortalama faizi
+  const now = new Date(), list = [];
+  for (let k = 1; k <= 14; k++) { const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)); list.push([d.toISOString().slice(0, 7), `CBOT:ZQ${ZQ_AY[d.getUTCMonth()]}${d.getUTCFullYear()}`]); }
+  const rows = await scanTV('futures', { symbols: { tickers: list.map(([, t]) => t), query: { types: [] } }, columns: ['close'] });
+  const by = Object.fromEntries(rows.map((r) => [r.s, r.d?.[0]]));
+  const yol = list.map(([ay, t]) => [ay, typeof by[t] === 'number' ? Math.round((100 - by[t]) * 1000) / 1000 : null]).filter(([, x]) => x != null);
+  if (!yol.length) throw new Error('vadeli fiyatı yok');
+  return yol;
+}
+export async function updateBeklenti() {
+  const f = path.join(DATA, 'beklenti.json');
+  let eski = {};
+  try { eski = JSON.parse(await readFile(f, 'utf8')); } catch { /* ilk kez */ }
+  const out = { guncelleme: new Date().toISOString(), tr: eski.tr || null, fed: { ...(eski.fed || {}) } };
+  try { out.tr = await anketCek(); Object.assign(out.tr, await anketIsabet(out.tr.gecmis)); const s = out.tr.gecmis.at(-1); log(`beklenti: anket ${s[0]} · TCMB %${s[1]} · TÜFE %${s[2]} · USD ${s[3]}`); } catch (e) { log(`beklenti: anket alınamadı: ${e.message}`); }
+  try { out.fed.vadeli = await fedVadeli(); log(`beklenti: Fed vadeli ${out.fed.vadeli.length} ay, son ${out.fed.vadeli.at(-1).join(' %')}`); } catch (e) { log(`beklenti: Fed vadeli alınamadı: ${e.message}`); }
+  await writeFile(f, JSON.stringify(out));
+}
+
 async function main() {
   await mkdir(SERIES, { recursive: true });
   const cfg = JSON.parse(await readFile(path.join(DATA, 'config.json'), 'utf8'));
@@ -546,6 +611,7 @@ async function main() {
   await writeFile(path.join(DATA, 'index.json'), JSON.stringify(index, null, 1));
   const varliklar = await updateViews(cfg);
   try { await updateOlcer(varliklar); } catch (e) { log(`ölçer hesaplanamadı: ${e.message}`); }
+  try { await updateBeklenti(); } catch (e) { log(`beklenti yazılamadı: ${e.message}`); }
   const errs = Object.entries(index.seriler).filter(([, v]) => v.hata);
   log(`bitti. ${Object.keys(index.seriler).length} seri, ${errs.length} hatalı${errs.length ? ': ' + errs.map(([k]) => k).join(', ') : ''}`);
 }
