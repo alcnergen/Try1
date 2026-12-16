@@ -12,7 +12,7 @@ import { simge } from './simge.js';
 import * as vix from './vix.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.16.2';
+export const APP_VERSION = '2026.12.16.3';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -1295,7 +1295,11 @@ function yorumHeld() {
 
 function yorumPrices(list) {
   const f = ui.yFiyat;
-  if (f && (f.yukleniyor || Date.now() - f.t < 5 * 60e3)) return f.data || {};
+  // daha önce sembolsüz kaydedilmiş, ama artık ada göre izlenebilen öneriler (ör. SpaceX → NASDAQ:SPCX)
+  let doldu = false;
+  for (const y of S.yorumlar || []) for (const o of y.oneriler || []) if (!o.sembol) { const s = yorum.adSembol(o.varlik); if (s) { o.sembol = s; doldu = true; } }
+  if (doldu) { persist(); ui.yFiyat = null; }
+  if (ui.yFiyat && (ui.yFiyat.yukleniyor || Date.now() - ui.yFiyat.t < 5 * 60e3)) return ui.yFiyat.data || {};
   const syms = [...new Set(list.flatMap((y) => y.oneriler.map((o) => o.sembol)).filter(Boolean))];
   if (!syms.length) return {};
   ui.yFiyat = { t: Date.now(), yukleniyor: true, data: f?.data || {} };
