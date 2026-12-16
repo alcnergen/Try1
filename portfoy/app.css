@@ -561,3 +561,11 @@ main.gir > :nth-child(n+4) { animation-delay: 100ms; }
 .vx-bilgi .muted { font-size: 11px; }
 @media (max-width: 360px) { .vx-lejant button { font-size: 12px; padding: 6px 7px; column-gap: 5px; } .vx-lejant button small { font-size: 10px; } .vx-deger { font-size: 34px; } .vx-bilgi { gap: 6px; } .vx-bilgi > div { padding: 8px; } .vx-bilgi b { font-size: 13px; } .vx-bilgi .label { font-size: 10px; } .vx-bilgi .muted { font-size: 10.5px; } }
 @media (prefers-reduced-motion: reduce) { .vx-nabiz { animation: none; } .vx-knob { transition: none; } }
+
+/* Faiz: piyasa beklentisi kutusu */
+.fz-bek { margin: 10px 0 12px; }
+.fz-bek-bas { margin-bottom: 6px; align-items: baseline; gap: 8px; }
+.fz-bek-bas b { font-size: 14px; }
+.fz-dort { grid-template-columns: repeat(4, 1fr); }
+.fz-acik { margin-top: -4px; }
+@media (max-width: 400px) { .fz-dort { grid-template-columns: repeat(2, 1fr); } }
