@@ -49,11 +49,19 @@ export function cember(v, { ara, gun, sec = null } = {}) {
 // ---------- veri ----------
 let gunluk = null;   // [[tarih, kapanış], …]
 let canli = null;    // { fiyat, yuksek, dusuk, degisim, zaman }
-let secili = null;   // dokunulan bölgenin sırası; null = anlık değerin bölgesi
+let secili = null;
+let ndx = null;      // Nasdaq 100 günlük kapanış (geçmiş analizi için)
+let ufuk = 63;       // analiz ufku (işlem günü)
+let analizOnbellek = null;   // dokunulan bölgenin sırası; null = anlık değerin bölgesi
 async function gunlukYukle() {
   if (gunluk) return gunluk;
   try { const r = await fetch('data/series/G_VIX.json'); if (r.ok) gunluk = (await r.json()).points || null; } catch { /* çevrimdışı */ }
   return gunluk;
+}
+async function ndxYukle() {
+  if (ndx) return ndx;
+  try { const r = await fetch('data/series/NDX.json'); if (r.ok) ndx = (await r.json()).points || null; } catch { /* çevrimdışı */ }
+  return ndx;
 }
 async function canliCek() {
   try {
@@ -76,6 +84,89 @@ function istatistik(pts, v) {
     dunku: pts[pts.length - 1][1],
     sonTarih: son,
   };
+}
+
+// ---------- Geçmiş analizi: VIX bugünkü yüzdelikteyken Nasdaq 100 sonra ne yaptı ----------
+export const UFUKLAR = [[21, '1 ay'], [63, '3 ay'], [126, '6 ay'], [252, '1 yıl']];
+const SERT = 0.10, BANT = 0.04;
+/** Her gün için VIX'in önceki 252 günün yüzde kaçından yüksek olduğu ve Nasdaq kapanışı */
+function hazirla(vixPts, ndxPts) {
+  const nd = new Map(ndxPts);
+  const rows = vixPts.filter(([d]) => nd.has(d)).map(([d, x]) => ({ d, x, n: nd.get(d), p: null }));
+  for (let i = 252; i < rows.length; i++) {
+    let alt = 0; const x = rows[i].x;
+    for (let j = i - 252; j < i; j++) if (rows[j].x < x) alt++;
+    rows[i].p = alt / 252;
+  }
+  return rows;
+}
+function ozet(rows, sec, h) {
+  const r = [], dus = [], yuk = [];
+  for (const i of sec) {
+    if (i + h >= rows.length) continue;
+    const p0 = rows[i].n; let lo = Infinity, hi = -Infinity;
+    for (let k = i + 1; k <= i + h; k++) { const v = rows[k].n; if (v < lo) lo = v; if (v > hi) hi = v; }
+    r.push(rows[i + h].n / p0 - 1); dus.push(lo / p0 - 1); yuk.push(hi / p0 - 1);
+  }
+  if (!r.length) return null;
+  const s = [...r].sort((a, b) => a - b);
+  return { adet: r.length, medyan: s[Math.floor(s.length / 2)], pozitif: r.filter((x) => x > 0).length / r.length,
+    sertDus: dus.filter((x) => x <= -SERT).length / r.length, sertYuk: yuk.filter((x) => x >= SERT).length / r.length,
+    enKotu: s[0], enIyi: s[s.length - 1], p10: s[Math.floor(s.length * 0.1)], p90: s[Math.floor(s.length * 0.9)] };
+}
+function analiz(yuzde) {
+  if (!gunluk || !ndx) return null;
+  const key = `${gunluk.length}|${ndx.length}|${Math.round(yuzde * 100)}|${ufuk}`;
+  if (analizOnbellek?.key === key) return analizOnbellek.v;
+  const rows = analizOnbellek?.rows && analizOnbellek.rowsKey === `${gunluk.length}|${ndx.length}` ? analizOnbellek.rows : hazirla(gunluk, ndx);
+  const benzer = [], tum = [];
+  rows.forEach((r, i) => { if (r.p == null) return; tum.push(i); if (Math.abs(r.p - yuzde) <= BANT) benzer.push(i); });
+  // birbirinden 20 işlem gününden uzak başlangıçlar ayrı dönem sayılır
+  const donem = []; let son = -99;
+  for (const i of benzer) { if (i - son > 20) donem.push(i); son = i; }
+  const sonuc = (i) => {
+    if (i + ufuk >= rows.length) { const k = rows.length - 1; return { d: rows[i].d, getiri: rows[k].n / rows[i].n - 1, bitmedi: true }; }
+    return { d: rows[i].d, getiri: rows[i + ufuk].n / rows[i].n - 1 };
+  };
+  const v = { benzer: ozet(rows, benzer, ufuk), tum: ozet(rows, tum, ufuk), gun: benzer.length, donem: donem.length,
+    ilk: rows.find((r) => r.p != null)?.d, sonDonemler: donem.slice(-6).reverse().map(sonuc),
+    bant: [Math.max(0, yuzde - BANT), Math.min(1, yuzde + BANT)] };
+  analizOnbellek = { key, v, rows, rowsKey: `${gunluk.length}|${ndx.length}` };
+  return v;
+}
+const ayYil = (iso) => { const [y, m] = iso.split('-'); return `${['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'][+m - 1]} ${y}`; };
+const yz = (x, d = 1) => `${x > 0 ? '+' : x < 0 ? '−' : ''}%${nf(d).format(Math.abs(x * 100))}`;
+const yo = (x) => `%${n0.format(x * 100)}`;
+function analizHTML(st) {
+  const a = analiz(st.yuzde);
+  if (!a || !a.benzer) return ndx ? '' : '<p class="muted small">Geçmiş analizi için Nasdaq verisi yükleniyor…</p>';
+  const b = a.benzer, t = a.tum, uad = UFUKLAR.find(([h]) => h === ufuk)[1];
+  // benzer değer olağandan belirgin farklıysa renklendirilir (iyi yöne yeşil, kötü yöne kırmızı)
+  const renk = (x, y, iyi) => (Math.abs(x - y) < 0.03 || iyi == null ? '' : (x > y) === iyi ? 'up' : 'down');
+  const ok = (x, y) => (Math.abs(x - y) < 0.03 ? '' : x > y ? ' ▲' : ' ▼');
+  const satir = (ad, bx, tx, f, iyi) => `<div class="vg-sat"><span>${ad}</span><b class="${renk(bx, tx, iyi)}">${f(bx)}${iyi == null ? '' : ok(bx, tx)}</b><span class="muted">${f(tx)}</span></div>`;
+  // aralık çubuğu: %10–%90 bandı ve ortanca, benzer ile tüm günler
+  const lo = Math.min(b.p10, t.p10, 0), hi = Math.max(b.p90, t.p90, 0), w = hi - lo || 1;
+  const x = (v) => ((v - lo) / w) * 100;
+  const cubuk = (o, sinif, ad) => `<div class="vg-cubuk ${sinif}"><span class="vg-ad">${ad}</span><span class="vg-iz"><i style="left:${x(o.p10)}%;width:${x(o.p90) - x(o.p10)}%"></i><b style="left:${x(o.medyan)}%"></b></span><span class="vg-m">${yz(o.medyan)}</span></div>`;
+  return `<div class="vx-gecmis">
+    <h3>Geçmişte benzer dönemler</h3>
+    <p class="small">VIX'in son bir yılın <b>${yo(a.bant[0])}–${yo(a.bant[1])}</b> günden yüksek olduğu zamanlar ${a.ilk.slice(0, 4)}'dan beri <b>${n0.format(a.gun)} gün</b>, <b>${a.donem} ayrı dönem</b>. Sonrasında Nasdaq 100:</p>
+    <div class="seg full vg-seg" role="group" aria-label="Süre">${UFUKLAR.map(([h, ad]) => `<button type="button" data-uf="${h}" class="${h === ufuk ? 'on' : ''}">${ad}</button>`).join('')}</div>
+    <div class="vg-cubuklar">${cubuk(b, 'b', 'Benzer günler')}${cubuk(t, 't', 'Tüm günler')}<div class="vg-olcek muted"><span>${yz(lo, 0)}</span><span>0</span><span>${yz(hi, 0)}</span></div></div>
+    <div class="vg-tablo"><div class="vg-sat vg-bas muted"><span>${uad} sonra</span><span>Benzer</span><span>Olağan</span></div>
+      ${satir('Ortanca getiri', b.medyan, t.medyan, (v) => yz(v), true)}
+      ${satir('Yükselmiş olma', b.pozitif, t.pozitif, yo, true)}
+      ${satir(`%${SERT * 100}+ sert düşüş`, b.sertDus, t.sertDus, yo, false)}
+      ${satir(`%${SERT * 100}+ sert yükseliş`, b.sertYuk, t.sertYuk, yo, true)}
+      ${satir('En kötü', b.enKotu, t.enKotu, (v) => yz(v, 0), null)}
+      ${satir('En iyi', b.enIyi, t.enIyi, (v) => yz(v, 0), null)}
+    </div>
+    <p class="muted small">"Olağan": ${a.ilk.slice(0, 4)}'dan beri tüm günler. "Sert düşüş/yükseliş": ${uad} içinde herhangi bir anda Nasdaq'ın başlangıca göre %${SERT * 100} ya da daha fazla düşmüş/yükselmiş olması.</p>
+    <h3 class="vg-alt">Son benzer dönemler</h3>
+    <div class="vg-liste">${a.sonDonemler.map((o) => `<div><span>${ayYil(o.d)}</span><b class="${o.getiri > 0 ? 'up' : 'down'}">${yz(o.getiri)}</b><span class="muted">${o.bitmedi ? 'şimdiye kadar' : `${uad} sonra`}</span></div>`).join('')}</div>
+    <p class="muted small">Benzer günler birbirine yakın ve iç içe olduğundan sonuçlar bağımsız değildir; geçmiş gelecek için söz değildir. Yatırım tavsiyesi değildir.</p>
+  </div>`;
 }
 
 function ciz(el) {
@@ -107,7 +198,7 @@ function ciz(el) {
       <div><span class="label">Son 1 yıl</span><b>${n1.format(st.ara.min)} – ${n1.format(st.ara.max)}</b><span class="muted">aralık</span></div>
       <div><span class="label">1 yıl içinde</span><b>%${n0.format(st.yuzde * 100)}</b><span class="muted">günden yüksek</span></div>
       <div><span class="label">10 yıl ortanca</span><b>${n1.format(st.medyan)}</b><span class="muted">olağan seviye</span></div>
-    </div>` : ''}`;
+    </div>${analizHTML(st)}` : ''}`;
   const durum = el.querySelector('.vx-durum');
   durum.innerHTML = canli
     ? `<span class="vx-nabiz" aria-hidden="true"></span>Anlık · ${saat(canli.zaman)} güncellendi`
@@ -128,6 +219,8 @@ export async function bagla(root) {
   if (!el) return;
   // Bölgeye (çemberde ya da altındaki etiketlerde) dokununca açıklaması; aynısına tekrar dokununca anlık bölgeye döner
   el.addEventListener('click', (e) => {
+    const u = e.target.closest('[data-uf]');
+    if (u) { ufuk = +u.dataset.uf; ciz(el); return; }
     const z = e.target.closest('[data-z]');
     if (!z) return;
     const i = +z.dataset.z;
@@ -135,7 +228,7 @@ export async function bagla(root) {
     ciz(el);
   });
   if (gunluk || canli) ciz(el);
-  await gunlukYukle();
+  await Promise.all([gunlukYukle(), ndxYukle()]);
   if (!el.isConnected) return;
   ciz(el);
   if (!canli || Date.now() - canli.zaman > 55e3) { await canliCek(); if (el.isConnected) ciz(el); }
