@@ -1,19 +1,15 @@
 {
- "guncelleme": "2026-12-16T04:32:02.233Z",
+ "guncelleme": "2026-12-16T06:54:31.136Z",
  "seriler": {
   "TGT": {
    "ad": "GARANTİ PORTFÖY KISA VADELİ BORÇLANMA ARAÇLARI FONU",
    "tur": "fon",
    "pb": "TRY",
-   "erken": [
-    "2026-12-16"
-   ],
    "kaynak": "tefas:TGT",
    "ilk": "2021-10-18",
    "son": "2026-12-16",
    "deger": 0.132851,
-   "adet": 1300,
-   "hata": "tefas:TGT → fetch failed"
+   "adet": 1300
   },
   "YFBL1": {
    "ad": "YAPI KREDİ PORTFÖY PARA PİYASASI FONU",
@@ -21,10 +17,9 @@
    "pb": "TRY",
    "kaynak": "tefas:YLB",
    "ilk": "2021-10-18",
-   "son": "2026-12-15",
-   "deger": 2.032879,
-   "adet": 1299,
-   "hata": "tefas:YLB → fetch failed"
+   "son": "2026-12-16",
+   "deger": 2.034956,
+   "adet": 1300
   },
   "YFBL7": {
    "ad": "YAPI KREDİ PORTFÖY İKİNCİ PARA PİYASASI (TL) FONU",
@@ -32,10 +27,9 @@
    "pb": "TRY",
    "kaynak": "tefas:YVD",
    "ilk": "2022-07-04",
-   "son": "2026-12-15",
-   "deger": 4.930204,
-   "adet": 1119,
-   "hata": "tefas:YVD → fetch failed"
+   "son": "2026-12-16",
+   "deger": 4.935394,
+   "adet": 1120
   },
   "USDTRY": {
    "ad": "Dolar/TL",
@@ -44,7 +38,7 @@
    "kaynak": "tv:FX_IDC:USDTRY",
    "ilk": "2010-01-29",
    "son": "2026-12-16",
-   "deger": 51.2733,
+   "deger": 51.2771,
    "adet": 4404
   },
   "EURTRY": {
@@ -54,7 +48,7 @@
    "kaynak": "tv:FX_IDC:EURTRY",
    "ilk": "2010-02-01",
    "son": "2026-12-16",
-   "deger": 55.11153,
+   "deger": 55.08855,
    "adet": 4403
   },
   "JPYTRY": {
@@ -64,7 +58,7 @@
    "kaynak": "tv:FX_IDC:JPYTRY",
    "ilk": "2010-01-27",
    "son": "2026-12-16",
-   "deger": 0.316552,
+   "deger": 0.316356,
    "adet": 4404
   },
   "GOLD": {
@@ -74,7 +68,7 @@
    "kaynak": "tv:TVC:GOLD",
    "ilk": "2009-05-27",
    "son": "2026-12-16",
-   "deger": 3688.731,
+   "deger": 3681.1,
    "adet": 4422
   },
   "XU100": {
@@ -124,7 +118,7 @@
    "kaynak": "tv:TVC:NI225",
    "ilk": "2008-11-12",
    "son": "2026-12-16",
-   "deger": 58057.62,
+   "deger": 58032.89,
    "adet": 4421
   },
   "MSCIW": {
@@ -144,7 +138,7 @@
    "kaynak": "tv:BITSTAMP:BTCUSD",
    "ilk": "2014-10-22",
    "son": "2026-12-16",
-   "deger": 45007.04,
+   "deger": 44289.81,
    "adet": 4436
   },
   "XRPUSD": {
@@ -154,7 +148,7 @@
    "kaynak": "tv:BITSTAMP:XRPUSD",
    "ilk": "2014-09-28",
    "son": "2026-12-16",
-   "deger": 0.74593,
+   "deger": 0.7376,
    "adet": 4436
   },
   "SILVER": {
@@ -164,7 +158,7 @@
    "kaynak": "tv:TVC:SILVER",
    "ilk": "2009-05-29",
    "son": "2026-12-16",
-   "deger": 42.6956,
+   "deger": 42.3232,
    "adet": 4419
   },
   "K_SMH": {
@@ -294,7 +288,7 @@
    "kaynak": "tv:TVC:DXY",
    "ilk": "2009-07-20",
    "son": "2026-12-16",
-   "deger": 105.994,
+   "deger": 106.033,
    "adet": 4414
   },
   "G_PETROL": {
@@ -304,7 +298,7 @@
    "kaynak": "tv:TVC:USOIL",
    "ilk": "2009-06-08",
    "son": "2026-12-16",
-   "deger": 76.62,
+   "deger": 76.38,
    "adet": 4413
   },
   "G_US10Y": {
@@ -314,7 +308,7 @@
    "kaynak": "tv:TVC:US10Y",
    "ilk": "2008-09-23",
    "son": "2026-12-16",
-   "deger": 4.851,
+   "deger": 4.835,
    "adet": 4412
   },
   "G_US02Y": {
@@ -324,7 +318,7 @@
    "kaynak": "tv:TVC:US02Y",
    "ilk": "2009-05-15",
    "son": "2026-12-16",
-   "deger": 4.696,
+   "deger": 4.685,
    "adet": 4265
   },
   "G_FED": {
