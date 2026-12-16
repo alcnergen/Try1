@@ -129,6 +129,8 @@ export function benchSeries(market, manual, settings = {}) {
   const dep = depositSeries(series(market, manual, 'MEVFAIZ'), { auto: settings.depositAuto !== false, tax: settings.depositTax ?? 0.175, manualRate: settings.deposit ?? 0.4 });
   out.MEVDUAT = dep.points;
   out.depositInfo = dep;
+  // Kıyas "Brüt" seçiliyken mevduat da stopajsız (aynı faiz, vergi yok)
+  out.MEVDUAT_BRUT = dep.auto ? depositSeries(series(market, manual, 'MEVFAIZ'), { auto: true, tax: 0 }).points : dep.points;
   return out;
 }
 

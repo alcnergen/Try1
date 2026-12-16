@@ -12,7 +12,7 @@ import { simge } from './simge.js';
 import * as vix from './vix.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.16.6';
+export const APP_VERSION = '2026.12.16.7';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -55,10 +55,10 @@ export function parseNum(s) {
 }
 const COLORS = { PORT: 'var(--s1)', USD: 'var(--s2)', XU100: 'var(--s3)', ALTIN: 'var(--s4)', NDX: 'var(--s5)', DAX: 'var(--s6)', SPX: 'var(--s7)', EUR: 'var(--s8)', N225: 'var(--s9)', MSCIW: 'var(--s10)', MEVDUAT: 'var(--s11)', TUFE: 'var(--s12)', BTC: 'var(--s13)', XRP: 'var(--s14)', GUMUS: 'var(--s15)', SMH: 'var(--s16)', NVDA: 'var(--s17)', IGV: 'var(--s18)', DRAM: 'var(--s19)', NASA: 'var(--s20)', QQQM: 'var(--s21)', CIBR: 'var(--s22)', IBB: 'var(--s23)', ANT: 'var(--s24)', COST: 'var(--muted)' };
 const FUND_COLORS = ['var(--s1)', 'var(--s7)', 'var(--s3)', 'var(--s5)', 'var(--s6)', 'var(--s8)'];
-const benchName = (id) => {
+const benchName = (id, net = true) => {
   if (id !== 'MEVDUAT') return BENCHES.find((b) => b.id === id)?.ad || id;
   const d = C?.benches?.depositInfo;
-  return d?.auto ? `Mevduat (TCMB faizi, net %${num(d.net * 100, 1)})` : `Mevduat (%${num((d?.net ?? S.settings.deposit) * 100, 0)} yıllık)`;
+  return d?.auto ? `Mevduat (TCMB faizi, ${net ? `net %${num(d.net * 100, 1)}` : `brüt %${num(d.gross * 100, 1)}`})` : `Mevduat (%${num((d?.net ?? S.settings.deposit) * 100, 0)} yıllık)`;
 };
 const fundSimge = (f) => simge(f.code, COLORS[f.code] || FUND_COLORS[Math.max(0, S.funds.findIndex((x) => x.code === f.code)) % FUND_COLORS.length], { ad: fundName(f.code), tur: assetKind(f.code) });
 const fundName = (code) => S.funds.find((f) => f.code === code)?.name || M.names[code] || code;
@@ -586,15 +586,17 @@ function kiyas(root) {
   const invested = ccy === 'USD' ? L.costUsd : L.cost;
   const portRet = invested ? portVal / invested - 1 : null;
 
+  // Mevduat portföyle aynı vergi kuralıyla: stopaj sonrası seçiliyken net, brüt seçiliyken brüt
+  const kSeri = (id) => (id === 'MEVDUAT' && !net ? C.benches.MEVDUAT_BRUT : C.benches[id]);
   const all = BENCHES.map((b) => {
-    const v = conv(replicate(C.funds, C.benches[b.id], C.asOf), C.asOf);
-    const pts = C.benches[b.id] || [];
-    return { id: b.id, name: benchName(b.id), v, ret: v != null && invested ? v / invested - 1 : null, last: pts[pts.length - 1]?.[0] };
+    const v = conv(replicate(C.funds, kSeri(b.id), C.asOf), C.asOf);
+    const pts = kSeri(b.id) || [];
+    return { id: b.id, name: benchName(b.id, net), v, ret: v != null && invested ? v / invested - 1 : null, last: pts[pts.length - 1]?.[0] };
   });
   const rows = all.filter((r) => r.ret != null).sort((a, b) => b.ret - a.ret);
   // Verisi portföyden sonra başlayanlar (ör. yeni halka arz): ilk veri gününden beri ayrı kıyaslanır
   const sonra = all.filter((r) => r.ret == null).map((r) => {
-    const pts = C.benches[r.id];
+    const pts = kSeri(r.id);
     const from = pts?.[0]?.[0];
     if (!from || from <= start || from > C.asOf) return null;
     const h0 = [...C.hist].reverse().find((x) => x.date <= from);
@@ -660,7 +662,7 @@ function kiyas(root) {
     const lastTwo = (pts) => (pts?.length ? [pts[pts.length - 1], pts[pts.length - 2]] : []);
     const fmt = (v, d) => num(v, d ?? (v >= 1000 ? 0 : v >= 100 ? 2 : v >= 1 ? 2 : 4));
     const chg = (a, b) => (a && b ? `<span class="${cls(a[1] / b[1] - 1)}">${pct(a[1] / b[1] - 1)}</span>` : '');
-    if (id === 'MEVDUAT') { const d = C.benches.depositInfo; return d?.gross != null ? `brüt %${num(d.gross * 100, 1)} · stopaj %${num((S.settings.depositTax ?? 0.175) * 100, 1)}` : `%${num((d?.net ?? S.settings.deposit) * 100, 0)} yıllık`; }
+    if (id === 'MEVDUAT') { const d = C.benches.depositInfo; return d?.gross != null ? `brüt %${num(d.gross * 100, 1)} · stopaj %${num((S.settings.depositTax ?? 0.175) * 100, 1)} → <b>net %${num(d.net * 100, 1)}</b>` : `%${num((d?.net ?? S.settings.deposit) * 100, 0)} yıllık`; }
     if (id === 'TUFE') {
       const t = M.raw.TUFE || [], a = t[t.length - 1], m1 = t[t.length - 2], y1 = t[t.length - 13];
       if (!a || !m1) return '';
@@ -722,7 +724,7 @@ function kiyas(root) {
           </div>`;
         }).join('')}
       </div>
-      <details class="fold"><summary><h3>Nasıl hesaplanıyor?</h3></summary><p class="muted small">Her alışın tutarı aynı gün o piyasaya yatırılmış gibi hesaplanır. Sağdaki tutar, paranı o piyasaya yatırsaydın bugün olacak değere göre portföyünün kaç TL fazla ya da eksik olduğudur (fiyat değil). Çubuktaki mavi çizgi senin getirin, ince gri çizgi sıfır; ucu soluk çubuklar ölçeğe sığmayacak kadar uçta. Yabancı borsalar TL'ye çevrilmiş haliyle (kur etkisi dahil) karşılaştırılır. Portföyünün dağılımını değiştirmen (bir fonu satıp başka bir şey alman) kıyası sıfırlamaz: satış o piyasadan çıkış, alış giriş sayılır ve ikisi birbirini götürür; kıyas yine ilk alıştan beri sürer. Portföyden sonra listelenen varlıklarda (ör. halka arz) kıyas ilk işlem gününden başlar: o günkü portföy değerinin tamamı o varlığa geçirilmiş gibi hesaplanır ve senin getirin de aynı günden ölçülür; bunlar skora katılmaz.${C.cpiEst && C.cpiEst < C.today ? ` Enflasyonun ${dTR(C.cpiEst).slice(3)} sonrası, son 3 ayın ortalamasıyla tahmin edilir.` : ''}${net ? ' Portföyün stopaj sonrası, kıyaslar vergisiz alınmıştır.' : ''}</p></details>
+      <details class="fold"><summary><h3>Nasıl hesaplanıyor?</h3></summary><p class="muted small">Her alışın tutarı aynı gün o piyasaya yatırılmış gibi hesaplanır. Sağdaki tutar, paranı o piyasaya yatırsaydın bugün olacak değere göre portföyünün kaç TL fazla ya da eksik olduğudur (fiyat değil). Çubuktaki mavi çizgi senin getirin, ince gri çizgi sıfır; ucu soluk çubuklar ölçeğe sığmayacak kadar uçta. Yabancı borsalar TL'ye çevrilmiş haliyle (kur etkisi dahil) karşılaştırılır. Portföyünün dağılımını değiştirmen (bir fonu satıp başka bir şey alman) kıyası sıfırlamaz: satış o piyasadan çıkış, alış giriş sayılır ve ikisi birbirini götürür; kıyas yine ilk alıştan beri sürer. Portföyden sonra listelenen varlıklarda (ör. halka arz) kıyas ilk işlem gününden başlar: o günkü portföy değerinin tamamı o varlığa geçirilmiş gibi hesaplanır ve senin getirin de aynı günden ölçülür; bunlar skora katılmaz.${C.cpiEst && C.cpiEst < C.today ? ` Enflasyonun ${dTR(C.cpiEst).slice(3)} sonrası, son 3 ayın ortalamasıyla tahmin edilir.` : ''}${net ? ` Portföyün ve mevduat stopaj sonrası (mevduatta %${num((S.settings.depositTax ?? 0.175) * 100, 1)} stopaj, Ayarlar'dan değişir); diğer kıyaslar vergisiz alınmıştır.` : ' Brüt seçiliyken mevduat da stopajsız hesaplanır.'}</p></details>
       ${gorusTarih ? `<details class="fold"><summary><h3>Analist satırları ne anlatıyor?</h3></summary><p class="muted small">Görüş satırları: NVIDIA'da analistlerin kendisi için verdiği al/tut/sat sayıları; endeks ve ETF'lerde içindeki hisselerin analist dağılımlarının ağırlıklı ortalaması (S&P 500, Nasdaq 100, DAX, Nikkei, BIST 100: üyeler, piyasa değeri ağırlıklı; SMH: SOX yarı iletken endeksi; IGV: ABD'nin en büyük 40 yazılım şirketi; DRAM: Micron, Samsung, SK Hynix, Seagate eşit ağırlık; NASA: fonun günlük içerik listesindeki ABD hisseleri). Hedef: analistlerin 12 aylık ortalama hedef fiyatı; endeks ve ETF'lerde (≈) içindeki hisselerin hedeflerinden çıkan ağırlıklı farkın bugünkü fiyata uygulanmasıyla bulunur (endekslerde puan). Yüzde farkı görmek için hedefe dokunun. Analistler genelde "al"a yatkındır; asıl bilgi zaman içindeki değişimdedir. ${(() => { const low = rows.map((r) => [r, M.gorus?.varliklar?.[BENCHES.find((b) => b.id === r.id)?.need?.[0]]?.icerik]).filter(([, c]) => c && c.kapsam < 0.9); return low.length ? ` * Analist görüşü olan hisseler fonun yalnızca bir kısmını oluşturuyor: ${low.map(([r, c]) => `${esc(r.name)} %${num(c.kapsam * 100, 0)}`).join(', ')}.` : ''; })()} Döviz, emtia ve kriptoda analist dağılımı yoktur; teknik özet TradingView'in günlük gösterge özetidir (hareketli ortalamalar ve osilatörler, uzman görüşü değildir). RSI 14 günlüktür: 70 üstü aşırı alım, 30 altı aşırı satım bölgesi sayılır. Göstergeler varlığın kendi piyasasındaki fiyata göredir (ör. altında ons $). Kısa vadeli sinyallerdir, yatırım tavsiyesi değildir.</p></details><p class="muted small foot">Görüşler: ${dTR(gorusTarih.toISOString().slice(0, 10))} ${hhmm(gorusTarih)} · <button type="button" class="link" id="gyenile">↻ Yenile</button></p>` : ''}` : '<p>Kıyas verisi henüz yok. Veriler her gün otomatik çekilir; ilk çekimden sonra burada görünür.</p>'}
       ${missing.length ? `<p class="muted small">Verisi olmayan: ${missing.map((r) => esc(r.name)).join(', ')}</p>` : ''}
     </section>`}
