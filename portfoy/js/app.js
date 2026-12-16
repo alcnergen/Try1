@@ -12,7 +12,7 @@ import { simge } from './simge.js';
 import * as vix from './vix.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.16.5';
+export const APP_VERSION = '2026.12.16.6';
 
 // ---------- Durum ----------
 let S = store.load();
