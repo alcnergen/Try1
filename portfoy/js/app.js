@@ -12,7 +12,7 @@ import { simge } from './simge.js';
 import * as vix from './vix.js';
 import { allocation, skorEtiket, baremEtiket, yuzdelik, faizSenaryo } from './olcer.js';
 
-export const APP_VERSION = '2026.12.16.4';
+export const APP_VERSION = '2026.12.16.5';
 
 // ---------- Durum ----------
 let S = store.load();
@@ -1010,17 +1010,6 @@ function olcerCard(root) {
   };
   const facts = (key, ad) => `<h3>${ad} · ${o[key].skor}</h3><div class="facts">${o[key].faktorler.map((f) => `<div class="fact"><div class="row between"><span>${esc(f.ad)}</span><span class="${f.puan == null ? 'muted' : f.puan > 0.1 ? 'up' : f.puan < -0.1 ? 'down' : 'flat'} small">${f.puan == null ? 'veri yok' : f.puan > 0.1 ? 'olumlu' : f.puan < -0.1 ? 'olumsuz' : 'nötr'}</span></div><span class="f-bar"><i style="${f.puan == null ? 'width:0' : f.puan >= 0 ? `left:50%;width:${f.puan * 50}%` : `left:${50 + f.puan * 50}%;width:${-f.puan * 50}%`}" class="${f.puan >= 0 ? 'pos' : 'neg'}"></i></span><span class="muted small">${esc(f.deger)} — ${esc(f.aciklama)}</span></div>`).join('')}</div>`;
 
-  // 4) Geçmiş sınama: her ölçer için tek cümle, tablo katlanır
-  const own = { abd: "ABD ETF'leri", altin: 'Altın', tl: 'TL fonları' }, rk = { abd: 'mevduatı', altin: 'mevduatı', tl: 'doları' };
-  const ozet = (k) => { const G = T.getiri[k], hi = G.yuksek[91].isabet, lo = G.dusuk[91].isabet; return `<li>${k === 'tl' ? 'TL ölçeri' : k === 'abd' ? 'ABD ölçeri' : 'Altın ölçeri'} yüksekken ${own[k]} 3 ayda ${rk[k]} <b>%${num(hi * 100, 0)}</b> oranında geçti; düşükken <b>%${num(lo * 100, 0)}</b>.</li>`; };
-  const blok = ([k, ad, rakip]) => {
-    const G = T.getiri[k], [t1, t2] = G.sinir, now = fb[k];
-    const c = now <= t1 ? 'dusuk' : now < t2 ? 'orta' : 'yuksek';
-    const ad3 = { dusuk: `Düşük (≤${num(t1, 0)})`, orta: 'Orta', yuksek: `Yüksek (≥${num(t2, 0)})` };
-    const r = (b) => { const x = G[b][91]; return `<tr class="${b === c ? 'now' : ''}"><td>${ad3[b]}${b === c ? ' ◂' : ''}</td><td class="${cls(x.getiri)}">${pct(x.getiri, 1)}</td><td class="${cls(x.fark)}">${sgn(x.fark * 100)}</td><td>%${num(x.isabet * 100, 0)}</td></tr>`; };
-    return `<h3>${ad}</h3><div class="tbl-wrap"><table class="tbl bt"><thead><tr><th>Ölçer</th><th>3 ay</th><th>${rakip === 'dolar' ? 'Dolara' : 'Mevduata'} fark</th><th>Geçti</th></tr></thead><tbody>${['dusuk', 'orta', 'yuksek'].map(r).join('')}</tbody></table></div>`;
-  };
-  const hist = T?.gecmis?.length ? T.gecmis : O.gecmis;
   const upd = new Date(O.guncelleme);
 
   root.append(h(`<section class="card olcer">
@@ -1046,25 +1035,10 @@ function olcerCard(root) {
       <div class="etf-list">${o.etfler.map((e, i) => { const pay = al.etf[i].pay * al.abd.simdi; return `<div class="etf-row"><b>${esc(e.kod)}</b><span class="muted small">${esc(e.ad)}</span><span class="chip-s ${e.skor == null ? '' : toneS(e.skor)}">${e.skor ?? '—'}</span><span class="r"><b>${p0(pay)}</b><span class="muted small">${money(pay * cur.tot, 'TRY', 0)}</span></span></div>`; }).join('')}</div>
       <p class="muted small">Puanı yüksek ETF'e daha çok pay düşer.</p></details>
   </section>
-  ${T ? `<section class="card">
-    <h2>Ölçer geçmişte işe yaradı mı?</h2>
-    <p class="muted small">${T.baslangic.slice(0, 4)}'ten bu yana ${T.adet} haftada ölçer yeniden hesaplandı ve sonraki 3 ay ölçüldü.</p>
-    <ul class="plain">${OLCER_K.map(([k]) => ozet(k)).join('')}</ul>
-    <p class="small">En güvenilir sinyal TL ölçeri. ABD ve altın ölçer düşükken de çoğu dönemde mevduatı geçti; bu yüzden ölçer "ne zaman" değil "ne hızla" sorusuna cevap verir.</p>
-    <div id="olch" class="chart" style="min-height:150px"></div><div id="ollg"></div>
-    <details class="fold"><summary><h3>Ayrıntılı sonuçlar</h3></summary>
-      <p class="muted small">◂ bugünün dilimi. Getiriler TL bazlı, fark yüzde puan; "geçti" o dilimdeki haftaların kaçında rakibinden iyi gittiğidir. Analist görüşü geçmişte olmadığından sınamaya girmedi; ABD tarafı SMH, IGV, CIBR ve QQQM'den hesaplandı.</p>
-      ${OLCER_K.map(blok).join('')}</details>
-  </section>` : ''}
   <p class="muted small foot">Kural tabanlı bir özettir, yatırım tavsiyesi değildir. Kararını kademeli ve kendi risk sınırların içinde ver.</p>`));
   const f = root.querySelector('#olh');
   f.onsubmit = (e) => e.preventDefault();
   f.h.onchange = () => { const v = parseNum(f.h.value); if (v >= 0 && v <= 100) { S.settings.olcerHedef = v / 100; persist(); rerender(); } };
-  if (T) {
-    const ser = [['ABD borsası', 1, 'var(--s1)'], ['Altın', 2, 'var(--s4)'], ['TL fonları', 3, 'var(--s11)']].map(([name, i, color]) => ({ name, color, points: hist.map((r) => [r[0], r[i]]) }));
-    requestAnimationFrame(() => lineChart(root.querySelector('#olch'), ser, { height: 150, fmtY: (v) => num(v, 0), fmtTip: (v) => num(v, 0) }));
-    root.querySelector('#ollg').innerHTML = legend(ser);
-  }
 }
 
 // ---------- Faiz: TCMB ve Fed patikasına göre 12 ayda TL fonu ile dolarda beklemenin karşılaştırması ----------
