@@ -38,23 +38,34 @@ const PAZAR = { SP: 'america', BIST: 'turkey', NASDAQ: 'america', NYSE: 'america
 export const pazarOf = (sym) => PAZAR[String(sym || '').split(':')[0]] || null;
 
 /** semboller → { 'BIST:THYAO': { fiyat, yuksek, dusuk, degisim } } (bulunamayanlar atlanır) */
+async function tara(m, list) {
+  const out = {};
+  try {
+    const res = await fetch(`https://scanner.tradingview.com/${m}/scan`, {
+      method: 'POST', headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ symbols: { tickers: list, query: { types: [] } }, columns: ['close', 'high', 'low', 'change'] }),
+    });
+    if (!res.ok) return out;
+    for (const r of (await res.json())?.data || []) {
+      const [c, hi, lo, ch] = r.d || [];
+      if (typeof c === 'number') out[r.s] = { fiyat: c, yuksek: hi ?? c, dusuk: lo ?? c, degisim: typeof ch === 'number' ? ch / 100 : null };
+    }
+  } catch { /* bağlantı yok: fiyatsız gösterilir */ }
+  return out;
+}
+// ABD fonları grafikte AMEX:IGV görünse de tarayıcıda başka borsada (ör. CBOE:IGV) kayıtlı olabilir
+const ABD = ['CBOE', 'AMEX', 'NASDAQ', 'NYSE'];
 export async function fetchPrices(symbols) {
   const by = {};
   for (const s of new Set(symbols.filter(Boolean))) { const m = pazarOf(s); if (m) (by[m] ||= []).push(s); }
-  const out = {};
-  await Promise.all(Object.entries(by).map(async ([m, list]) => {
-    try {
-      const res = await fetch(`https://scanner.tradingview.com/${m}/scan`, {
-        method: 'POST', headers: { 'Content-Type': 'text/plain' },
-        body: JSON.stringify({ symbols: { tickers: list, query: { types: [] } }, columns: ['close', 'high', 'low', 'change'] }),
-      });
-      if (!res.ok) return;
-      for (const r of (await res.json())?.data || []) {
-        const [c, hi, lo, ch] = r.d || [];
-        if (typeof c === 'number') out[r.s] = { fiyat: c, yuksek: hi ?? c, dusuk: lo ?? c, degisim: typeof ch === 'number' ? ch / 100 : null };
-      }
-    } catch { /* bağlantı yok: fiyatsız gösterilir */ }
-  }));
+  const out = Object.assign({}, ...(await Promise.all(Object.entries(by).map(([m, list]) => tara(m, list)))));
+  const eksik = (by.america || []).filter((s) => !out[s]);
+  if (eksik.length) {
+    const esle = {};
+    for (const s of eksik) { const [b, t] = s.split(':'); for (const x of ABD) if (x !== b) esle[`${x}:${t}`] = s; }
+    const r = await tara('america', Object.keys(esle));
+    for (const [alt, p] of Object.entries(r)) if (!out[esle[alt]]) out[esle[alt]] = p;
+  }
   return out;
 }
 
