@@ -569,3 +569,29 @@ main.gir > :nth-child(n+4) { animation-delay: 100ms; }
 .fz-dort { grid-template-columns: repeat(4, 1fr); }
 .fz-acik { margin-top: -4px; }
 @media (max-width: 400px) { .fz-dort { grid-template-columns: repeat(2, 1fr); } }
+
+/* VIX geçmiş analizi */
+.vx-gecmis { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.vx-gecmis h3 { margin: 0 0 6px; }
+.vx-gecmis .vg-alt { margin-top: 12px; }
+.vg-seg { margin: 8px 0 10px; }
+.vg-cubuklar { display: grid; gap: 7px; margin-bottom: 8px; }
+.vg-cubuk { display: grid; grid-template-columns: 96px 1fr 56px; align-items: center; gap: 8px; font-size: 12.5px; }
+.vg-cubuk .vg-m { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; }
+.vg-iz { position: relative; height: 12px; border-radius: 99px; background: var(--tint); }
+.vg-iz i { position: absolute; top: 0; bottom: 0; border-radius: 99px; opacity: .45; }
+.vg-iz b { position: absolute; top: -3px; width: 4px; height: 18px; margin-left: -2px; border-radius: 2px; }
+.vg-cubuk.b i, .vg-cubuk.b b { background: var(--vx4); }
+.vg-cubuk.t i, .vg-cubuk.t b { background: var(--muted); }
+.vg-olcek { display: flex; justify-content: space-between; margin-left: 104px; margin-right: 64px; font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.vg-tablo { display: grid; margin-bottom: 6px; }
+.vg-sat { display: grid; grid-template-columns: 1fr auto 74px; align-items: baseline; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13.5px; }
+.vg-sat > :nth-child(2), .vg-sat > :nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vg-sat > :nth-child(2) { min-width: 64px; }
+.vg-bas { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; padding-top: 0; }
+.vg-sat:last-child { border-bottom: 0; }
+.vg-liste { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px; }
+.vg-liste > div { display: grid; gap: 1px; padding: 7px 9px; border-radius: 10px; background: var(--tint); font-size: 12px; }
+.vg-liste b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.vg-liste .muted { font-size: 10.5px; }
+@media (max-width: 360px) { .vg-cubuk { grid-template-columns: 78px 1fr 50px; font-size: 11.5px; } .vg-olcek { margin-left: 86px; margin-right: 58px; } }
