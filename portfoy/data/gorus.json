@@ -1,41 +1,41 @@
 {
- "guncelleme": "2026-12-16T01:05:13.337Z",
+ "guncelleme": "2026-12-16T04:32:51.688Z",
  "varliklar": {
   "USDTRY": {
-   "rsi": 94.5,
+   "rsi": 94.6,
    "teknik": 0.438,
-   "fiyat": 51.26199
+   "fiyat": 51.2758
   },
   "EURTRY": {
-   "rsi": 45.7,
-   "teknik": -0.224,
-   "fiyat": 55.20315
+   "rsi": 43.7,
+   "teknik": -0.295,
+   "fiyat": 55.11249
   },
   "GOLD": {
-   "rsi": 44.6,
+   "rsi": 44.3,
    "teknik": -0.321,
-   "fiyat": 3694.11
+   "fiyat": 3688.724
   },
   "N225": {
-   "rsi": 39.9,
-   "teknik": -0.601,
-   "fiyat": 57158.47,
+   "rsi": 42.7,
+   "teknik": -0.438,
+   "fiyat": 58060.45,
    "icerik": {
     "al": 0.689,
     "tut": 0.28,
     "sat": 0.031,
-    "hedef": 0.344,
+    "hedef": 0.332,
     "hisse": 225,
-    "gorus": 2521,
+    "gorus": 2522,
     "kapsam": 1,
     "kaynak": "Nikkei 225 üyeleri (piyasa değeri ağırlıklı)",
-    "hedefFiyat": 76820.98
+    "hedefFiyat": 77336.52
    }
   },
   "SILVER": {
-   "rsi": 40,
+   "rsi": 40.4,
    "teknik": -0.393,
-   "fiyat": 42.5284
+   "fiyat": 42.702
   },
   "XU100": {
    "rsi": 43.5,
@@ -63,7 +63,7 @@
     "sat": 0.044,
     "hedef": 0.312,
     "hisse": 502,
-    "gorus": 13564,
+    "gorus": 13570,
     "kapsam": 1,
     "kaynak": "S&P 500 üyeleri",
     "hedefFiyat": 9044.22
@@ -79,7 +79,7 @@
     "sat": 0.038,
     "hedef": 0.402,
     "hisse": 98,
-    "gorus": 3550,
+    "gorus": 3551,
     "kapsam": 1,
     "kaynak": "Nasdaq 100 üyeleri",
     "hedefFiyat": 36071.33
@@ -143,12 +143,12 @@
     "al": 0.923,
     "tut": 0.077,
     "sat": 0,
-    "hedef": 1.236,
+    "hedef": 1.198,
     "hisse": 4,
     "gorus": 163,
     "kapsam": 1,
     "kaynak": "fonun ana hisseleri: Micron, Samsung, SK Hynix, Seagate (eşit ağırlık)",
-    "hedefFiyat": 86.09
+    "hedefFiyat": 84.62
    }
   },
   "K_NASA": {
@@ -177,7 +177,7 @@
     "sat": 0.038,
     "hedef": 0.402,
     "hisse": 98,
-    "gorus": 3550,
+    "gorus": 3551,
     "kapsam": 1,
     "kaynak": "Nasdaq 100 üyeleri",
     "hedefFiyat": 361.65
@@ -245,14 +245,14 @@
    }
   },
   "BTCUSD": {
-   "rsi": 28.3,
-   "teknik": -0.376,
-   "fiyat": 44428.14
+   "rsi": 30.3,
+   "teknik": -0.4,
+   "fiyat": 45014.99
   },
   "XRPUSD": {
-   "rsi": 28.1,
-   "teknik": -0.512,
-   "fiyat": 0.73663
+   "rsi": 29.8,
+   "teknik": -0.4,
+   "fiyat": 0.74593
   }
  }
 }
