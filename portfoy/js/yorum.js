@@ -34,7 +34,10 @@ export const parseLevels = (s) => String(s ?? '').split(/[;/\s]+/).map((x) => pa
 
 // ---------- Fiyat ----------
 // TradingView sembolünün borsasına göre tarayıcı pazarı
-const PAZAR = { SP: 'america', BIST: 'turkey', NASDAQ: 'america', NYSE: 'america', AMEX: 'america', CBOE: 'america', FX_IDC: 'forex', FX: 'forex', OANDA: 'forex', TVC: 'cfd', COMEX: 'cfd', NYMEX: 'cfd', CAPITALCOM: 'cfd', BITSTAMP: 'crypto', BINANCE: 'crypto', COINBASE: 'crypto', XETR: 'germany' };
+const PAZAR = { SP: 'america', BIST: 'turkey', NASDAQ: 'america', NYSE: 'america', AMEX: 'america', CBOE: 'america', FX_IDC: 'forex', FX: 'forex', OANDA: 'forex', TVC: 'cfd', COMEX: 'cfd', NYMEX: 'cfd', CAPITALCOM: 'cfd', BITSTAMP: 'crypto', BINANCE: 'crypto', COINBASE: 'crypto', CRYPTOCOM: 'crypto', POLONIEX: 'crypto', BYBIT: 'crypto', OKX: 'crypto', XETR: 'germany' };
+// Yorumda sembolü verilmemiş varlıklar ada göre bulunur (SpaceX halka arz oldu: NASDAQ:SPCX)
+const AD_SEMBOL = [[/space\s*x/i, 'NASDAQ:SPCX']];
+export const adSembol = (ad) => AD_SEMBOL.find(([re]) => re.test(String(ad || '')))?.[1] || null;
 export const pazarOf = (sym) => PAZAR[String(sym || '').split(':')[0]] || null;
 
 /** semboller → { 'BIST:THYAO': { fiyat, yuksek, dusuk, degisim } } (bulunamayanlar atlanır) */
@@ -212,7 +215,7 @@ export function normalize(j) {
   const nums = (a) => (Array.isArray(a) ? a.map(parseLevel).filter((v) => v != null) : parseLevels(a));
   const one = (o) => ({
     varlik: String(o.varlik || '').trim(),
-    sembol: o.sembol ? String(o.sembol).trim().toUpperCase() : null,
+    sembol: o.sembol ? String(o.sembol).trim().toUpperCase() : adSembol(o.varlik),
     yon: YONLER.some(([k]) => k === o.yon) ? o.yon : 'izle',
     giris: parseLevel(o.giris),
     destek: nums(o.destek).sort((a, b) => a - b),
