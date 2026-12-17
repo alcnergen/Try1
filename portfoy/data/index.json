@@ -1,5 +1,5 @@
 {
- "guncelleme": "2026-12-17T02:49:59.217Z",
+ "guncelleme": "2026-12-17T07:05:19.794Z",
  "seriler": {
   "TGT": {
    "ad": "GARANTİ PORTFÖY KISA VADELİ BORÇLANMA ARAÇLARI FONU",
@@ -12,15 +12,13 @@
    "ilk": "2021-10-18",
    "son": "2026-12-17",
    "deger": 0.132966,
-   "adet": 1301
+   "adet": 1301,
+   "hata": "tefas:TGT → fetch failed"
   },
   "YFBL1": {
    "ad": "YAPI KREDİ PORTFÖY PARA PİYASASI FONU",
    "tur": "fon",
    "pb": "TRY",
-   "erken": [
-    "2026-12-17"
-   ],
    "kaynak": "tefas:YLB",
    "ilk": "2021-10-18",
    "son": "2026-12-17",
@@ -31,9 +29,6 @@
    "ad": "YAPI KREDİ PORTFÖY İKİNCİ PARA PİYASASI (TL) FONU",
    "tur": "fon",
    "pb": "TRY",
-   "erken": [
-    "2026-12-17"
-   ],
    "kaynak": "tefas:YVD",
    "ilk": "2022-07-04",
    "son": "2026-12-17",
@@ -47,7 +42,7 @@
    "kaynak": "tv:FX_IDC:USDTRY",
    "ilk": "2010-01-29",
    "son": "2026-12-17",
-   "deger": 51.2872,
+   "deger": 51.3016,
    "adet": 4405
   },
   "EURTRY": {
@@ -57,7 +52,7 @@
    "kaynak": "tv:FX_IDC:EURTRY",
    "ilk": "2010-02-01",
    "son": "2026-12-17",
-   "deger": 54.88721,
+   "deger": 54.89684,
    "adet": 4404
   },
   "JPYTRY": {
@@ -67,7 +62,7 @@
    "kaynak": "tv:FX_IDC:JPYTRY",
    "ilk": "2010-01-27",
    "son": "2026-12-17",
-   "deger": 0.316304,
+   "deger": 0.315917,
    "adet": 4405
   },
   "GOLD": {
@@ -77,7 +72,7 @@
    "kaynak": "tv:TVC:GOLD",
    "ilk": "2009-05-27",
    "son": "2026-12-17",
-   "deger": 3673.63,
+   "deger": 3681.69,
    "adet": 4423
   },
   "XU100": {
@@ -127,7 +122,7 @@
    "kaynak": "tv:TVC:NI225",
    "ilk": "2008-11-12",
    "son": "2026-12-17",
-   "deger": 59524.86,
+   "deger": 59765.74,
    "adet": 4422
   },
   "MSCIW": {
@@ -147,7 +142,7 @@
    "kaynak": "tv:BITSTAMP:BTCUSD",
    "ilk": "2014-10-22",
    "son": "2026-12-17",
-   "deger": 44720.97,
+   "deger": 45089.7,
    "adet": 4437
   },
   "XRPUSD": {
@@ -157,7 +152,7 @@
    "kaynak": "tv:BITSTAMP:XRPUSD",
    "ilk": "2014-09-28",
    "son": "2026-12-17",
-   "deger": 0.74029,
+   "deger": 0.75353,
    "adet": 4437
   },
   "SILVER": {
@@ -167,7 +162,7 @@
    "kaynak": "tv:TVC:SILVER",
    "ilk": "2009-05-29",
    "son": "2026-12-17",
-   "deger": 42.6064,
+   "deger": 43.225,
    "adet": 4420
   },
   "K_SMH": {
@@ -297,7 +292,7 @@
    "kaynak": "tv:TVC:DXY",
    "ilk": "2009-07-20",
    "son": "2026-12-17",
-   "deger": 106.468,
+   "deger": 106.51,
    "adet": 4415
   },
   "G_PETROL": {
@@ -307,7 +302,7 @@
    "kaynak": "tv:TVC:USOIL",
    "ilk": "2009-06-08",
    "son": "2026-12-17",
-   "deger": 79.08,
+   "deger": 79.33,
    "adet": 4414
   },
   "G_US10Y": {
@@ -317,7 +312,7 @@
    "kaynak": "tv:TVC:US10Y",
    "ilk": "2008-09-23",
    "son": "2026-12-17",
-   "deger": 4.923,
+   "deger": 4.931,
    "adet": 4413
   },
   "G_US02Y": {
@@ -327,7 +322,7 @@
    "kaynak": "tv:TVC:US02Y",
    "ilk": "2009-05-15",
    "son": "2026-12-17",
-   "deger": 4.725,
+   "deger": 4.734,
    "adet": 4266
   },
   "G_FED": {
