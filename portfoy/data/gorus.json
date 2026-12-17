@@ -1,20 +1,20 @@
 {
- "guncelleme": "2026-12-17T11:38:29.097Z",
+ "guncelleme": "2026-12-17T13:05:43.143Z",
  "varliklar": {
   "USDTRY": {
    "rsi": 94.9,
-   "teknik": 0.393,
-   "fiyat": 51.2994
+   "teknik": 0.484,
+   "fiyat": 51.3026
   },
   "EURTRY": {
-   "rsi": 44.3,
+   "rsi": 45.2,
    "teknik": -0.25,
-   "fiyat": 55.0297
+   "fiyat": 55.07919
   },
   "GOLD": {
-   "rsi": 44,
+   "rsi": 45.1,
    "teknik": -0.321,
-   "fiyat": 3676.23
+   "fiyat": 3691.421
   },
   "N225": {
    "rsi": 49.8,
@@ -26,31 +26,31 @@
     "sat": 0.031,
     "hedef": 0.304,
     "hisse": 225,
-    "gorus": 2527,
+    "gorus": 2532,
     "kapsam": 1,
     "kaynak": "Nikkei 225 üyeleri (piyasa değeri ağırlıklı)",
     "hedefFiyat": 77934.52
    }
   },
   "SILVER": {
-   "rsi": 42.3,
-   "teknik": -0.393,
-   "fiyat": 43.136
+   "rsi": 43.9,
+   "teknik": -0.321,
+   "fiyat": 43.632
   },
   "XU100": {
-   "rsi": 45.2,
-   "teknik": -0.088,
-   "fiyat": 10897.35,
+   "rsi": 46.6,
+   "teknik": -0.042,
+   "fiyat": 10943.03,
    "icerik": {
     "al": 0.689,
     "tut": 0.294,
     "sat": 0.017,
-    "hedef": 0.559,
+    "hedef": 0.553,
     "hisse": 60,
     "gorus": 268,
     "kapsam": 0.914,
     "kaynak": "BIST 100 üyeleri",
-    "hedefFiyat": 16988.97
+    "hedefFiyat": 16994.53
    }
   },
   "SPX": {
@@ -59,11 +59,11 @@
    "fiyat": 6974.08,
    "icerik": {
     "al": 0.699,
-    "tut": 0.258,
+    "tut": 0.257,
     "sat": 0.043,
     "hedef": 0.296,
-    "hisse": 502,
-    "gorus": 13578,
+    "hisse": 501,
+    "gorus": 13561,
     "kapsam": 1,
     "kaynak": "S&P 500 üyeleri",
     "hedefFiyat": 9038.41
@@ -229,30 +229,30 @@
    }
   },
   "DAX": {
-   "rsi": 42.7,
+   "rsi": 43.3,
    "teknik": -0.333,
-   "fiyat": 25079.52,
+   "fiyat": 25115,
    "icerik": {
     "al": 0.596,
     "tut": 0.307,
     "sat": 0.097,
-    "hedef": 0.21,
+    "hedef": 0.207,
     "hisse": 40,
     "gorus": 902,
     "kapsam": 1,
     "kaynak": "DAX üyeleri",
-    "hedefFiyat": 30346.22
+    "hedefFiyat": 30313.81
    }
   },
   "BTCUSD": {
-   "rsi": 33,
+   "rsi": 32.7,
    "teknik": -0.309,
-   "fiyat": 45657.23
+   "fiyat": 45561.31
   },
   "XRPUSD": {
-   "rsi": 35.2,
+   "rsi": 35.8,
    "teknik": -0.309,
-   "fiyat": 0.76352
+   "fiyat": 0.76665
   }
  }
 }
