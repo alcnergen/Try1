@@ -1,20 +1,20 @@
 {
- "guncelleme": "2026-12-24T10:45:52.445Z",
+ "guncelleme": "2026-12-24T10:56:13.301Z",
  "varliklar": {
   "USDTRY": {
    "rsi": 96.9,
    "teknik": 0.646,
-   "fiyat": 51.6217
+   "fiyat": 51.6243
   },
   "EURTRY": {
-   "rsi": 49.5,
+   "rsi": 49,
    "teknik": 0.153,
-   "fiyat": 55.22316
+   "fiyat": 55.19589
   },
   "GOLD": {
-   "rsi": 44.1,
+   "rsi": 44,
    "teknik": -0.256,
-   "fiyat": 3648.14
+   "fiyat": 3647.236
   },
   "N225": {
    "rsi": 52.3,
@@ -33,14 +33,14 @@
    }
   },
   "SILVER": {
-   "rsi": 42.4,
+   "rsi": 42.3,
    "teknik": -0.302,
-   "fiyat": 42.53
+   "fiyat": 42.515
   },
   "XU100": {
    "rsi": 51.6,
    "teknik": 0.158,
-   "fiyat": 11091.7,
+   "fiyat": 11092.36,
    "icerik": {
     "al": 0.732,
     "tut": 0.25,
@@ -50,7 +50,7 @@
     "gorus": 275,
     "kapsam": 0.917,
     "kaynak": "BIST 100 üyeleri",
-    "hedefFiyat": 16948.12
+    "hedefFiyat": 16949.13
    }
   },
   "SPX": {
@@ -154,7 +154,18 @@
   "K_NASA": {
    "rsi": 55,
    "teknik": 0.231,
-   "fiyat": 20.82
+   "fiyat": 20.82,
+   "icerik": {
+    "al": 0.821,
+    "tut": 0.14,
+    "sat": 0.039,
+    "hedef": 0.71,
+    "hisse": 22,
+    "gorus": 288,
+    "kapsam": 0.532,
+    "kaynak": "fonun günlük içerik listesi",
+    "hedefFiyat": 35.6
+   }
   },
   "K_QQQM": {
    "rsi": 55.6,
@@ -234,14 +245,14 @@
    }
   },
   "BTCUSD": {
-   "rsi": 45.1,
+   "rsi": 44.9,
    "teknik": -0.042,
-   "fiyat": 48284.35
+   "fiyat": 48223.15
   },
   "XRPUSD": {
-   "rsi": 44.2,
+   "rsi": 43.7,
    "teknik": -0.042,
-   "fiyat": 0.78893
+   "fiyat": 0.78655
   }
  }
 }
