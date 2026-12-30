@@ -1,15 +1,18 @@
 {
- "guncelleme": "2026-12-30T20:55:31.277Z",
+ "guncelleme": "2026-12-30T21:13:39.949Z",
  "seriler": {
   "TGT": {
    "ad": "GARANTİ PORTFÖY KISA VADELİ BORÇLANMA ARAÇLARI FONU",
    "tur": "fon",
    "pb": "TRY",
+   "erken": [
+    "2026-12-31"
+   ],
    "kaynak": "tefas:TGT",
    "ilk": "2021-10-18",
-   "son": "2026-12-30",
-   "deger": 0.134733,
-   "adet": 1310
+   "son": "2026-12-31",
+   "deger": 0.134865,
+   "adet": 1311
   },
   "YFBL1": {
    "ad": "YAPI KREDİ PORTFÖY PARA PİYASASI FONU",
@@ -38,7 +41,7 @@
    "kaynak": "tv:FX_IDC:USDTRY",
    "ilk": "2010-01-29",
    "son": "2026-12-30",
-   "deger": 51.6983,
+   "deger": 51.702,
    "adet": 4414
   },
   "EURTRY": {
@@ -48,7 +51,7 @@
    "kaynak": "tv:FX_IDC:EURTRY",
    "ilk": "2010-02-01",
    "son": "2026-12-30",
-   "deger": 54.87869,
+   "deger": 54.89217,
    "adet": 4413
   },
   "JPYTRY": {
@@ -58,7 +61,7 @@
    "kaynak": "tv:FX_IDC:JPYTRY",
    "ilk": "2010-01-27",
    "son": "2026-12-30",
-   "deger": 0.31839,
+   "deger": 0.318367,
    "adet": 4414
   },
   "GOLD": {
@@ -68,7 +71,7 @@
    "kaynak": "tv:TVC:GOLD",
    "ilk": "2009-05-27",
    "son": "2026-12-30",
-   "deger": 3521.55,
+   "deger": 3522.46,
    "adet": 4431
   },
   "XU100": {
@@ -88,7 +91,7 @@
    "kaynak": "tv:SP:SPX",
    "ilk": "2016-07-01",
    "son": "2026-12-30",
-   "deger": 7325.65,
+   "deger": 7331.43,
    "adet": 2639
   },
   "NDX": {
@@ -98,7 +101,7 @@
    "kaynak": "tv:NASDAQ:NDX",
    "ilk": "2009-05-20",
    "son": "2026-12-30",
-   "deger": 27547.4191,
+   "deger": 27536.6079,
    "adet": 4431
   },
   "DAX": {
@@ -128,7 +131,7 @@
    "kaynak": "tv:AMEX:URTH",
    "ilk": "2012-01-12",
    "son": "2026-12-30",
-   "deger": 197.34,
+   "deger": 197.33,
    "adet": 3566
   },
   "BTCUSD": {
@@ -138,7 +141,7 @@
    "kaynak": "tv:BITSTAMP:BTCUSD",
    "ilk": "2014-10-22",
    "son": "2026-12-30",
-   "deger": 48258.47,
+   "deger": 48375.23,
    "adet": 4450
   },
   "XRPUSD": {
@@ -148,7 +151,7 @@
    "kaynak": "tv:BITSTAMP:XRPUSD",
    "ilk": "2014-09-28",
    "son": "2026-12-30",
-   "deger": 0.74079,
+   "deger": 0.74147,
    "adet": 4450
   },
   "SILVER": {
@@ -158,7 +161,7 @@
    "kaynak": "tv:TVC:SILVER",
    "ilk": "2009-05-29",
    "son": "2026-12-30",
-   "deger": 40.4092,
+   "deger": 40.425,
    "adet": 4428
   },
   "K_SMH": {
@@ -168,7 +171,7 @@
    "kaynak": "tv:NASDAQ:SMH",
    "ilk": "2009-05-22",
    "son": "2026-12-30",
-   "deger": 438.415,
+   "deger": 437.14,
    "adet": 4429
   },
   "K_NVDA": {
@@ -178,7 +181,7 @@
    "kaynak": "tv:NASDAQ:NVDA",
    "ilk": "2009-05-22",
    "son": "2026-12-30",
-   "deger": 136.68,
+   "deger": 136.67,
    "adet": 4429
   },
   "K_IGV": {
@@ -188,7 +191,7 @@
    "kaynak": "tv:AMEX:IGV",
    "ilk": "2009-05-22",
    "son": "2026-12-30",
-   "deger": 105.67,
+   "deger": 105.59,
    "adet": 4429
   },
   "K_DRAM": {
@@ -198,7 +201,7 @@
    "kaynak": "tv:AMEX:DRAM",
    "ilk": "2026-04-06",
    "son": "2026-12-30",
-   "deger": 37.75,
+   "deger": 37.69,
    "adet": 187
   },
   "K_NASA": {
@@ -208,7 +211,7 @@
    "kaynak": "tv:AMEX:NASA",
    "ilk": "2026-03-31",
    "son": "2026-12-30",
-   "deger": 19.885,
+   "deger": 19.88,
    "adet": 190
   },
   "K_QQQM": {
@@ -218,7 +221,7 @@
    "kaynak": "tv:NASDAQ:QQQM",
    "ilk": "2020-10-13",
    "son": "2026-12-30",
-   "deger": 275.99,
+   "deger": 275.75,
    "adet": 1561
   },
   "K_CIBR": {
@@ -228,7 +231,7 @@
    "kaynak": "tv:NASDAQ:CIBR",
    "ilk": "2015-07-07",
    "son": "2026-12-30",
-   "deger": 124.28,
+   "deger": 124.3,
    "adet": 2889
   },
   "K_IBB": {
@@ -238,7 +241,7 @@
    "kaynak": "tv:NASDAQ:IBB",
    "ilk": "2009-06-19",
    "son": "2026-12-30",
-   "deger": 218.18,
+   "deger": 218.23,
    "adet": 4410
   },
   "K_ANT": {
@@ -248,7 +251,7 @@
    "kaynak": "tv:NASDAQ:ANT",
    "ilk": "2026-11-19",
    "son": "2026-12-30",
-   "deger": 153.3,
+   "deger": 153.4132,
    "adet": 28
   },
   "TUFE": {
@@ -278,7 +281,7 @@
    "kaynak": "tv:TVC:VIX",
    "ilk": "2009-07-06",
    "son": "2026-12-30",
-   "deger": 16.9,
+   "deger": 16.8,
    "adet": 4422
   },
   "G_DXY": {
@@ -288,7 +291,7 @@
    "kaynak": "tv:TVC:DXY",
    "ilk": "2009-07-20",
    "son": "2026-12-30",
-   "deger": 106.986,
+   "deger": 106.982,
    "adet": 4423
   },
   "G_PETROL": {
@@ -298,7 +301,7 @@
    "kaynak": "tv:TVC:USOIL",
    "ilk": "2009-06-08",
    "son": "2026-12-30",
-   "deger": 77.02,
+   "deger": 77.26,
    "adet": 4422
   },
   "G_US10Y": {
