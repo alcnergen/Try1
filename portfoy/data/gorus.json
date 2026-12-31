@@ -1,20 +1,20 @@
 {
- "guncelleme": "2026-12-31T01:45:55.447Z",
+ "guncelleme": "2026-12-31T07:06:14.103Z",
  "varliklar": {
   "USDTRY": {
-   "rsi": 97.7,
+   "rsi": 97.4,
    "teknik": 0.601,
-   "fiyat": 51.7958
+   "fiyat": 51.8324
   },
   "EURTRY": {
-   "rsi": 44.2,
+   "rsi": 43.9,
    "teknik": -0.386,
-   "fiyat": 54.90241
+   "fiyat": 54.88525
   },
   "GOLD": {
-   "rsi": 36.7,
-   "teknik": -0.393,
-   "fiyat": 3530.695
+   "rsi": 40.6,
+   "teknik": -0.347,
+   "fiyat": 3569.83
   },
   "N225": {
    "rsi": 54.3,
@@ -26,16 +26,16 @@
     "sat": 0.034,
     "hedef": 0.251,
     "hisse": 225,
-    "gorus": 2347,
+    "gorus": 2339,
     "kapsam": 1,
     "kaynak": "Nikkei 225 üyeleri (piyasa değeri ağırlıklı)",
     "hedefFiyat": 76386.36
    }
   },
   "SILVER": {
-   "rsi": 36.3,
-   "teknik": -0.373,
-   "fiyat": 40.4063
+   "rsi": 44.5,
+   "teknik": -0.159,
+   "fiyat": 42.2842
   },
   "XU100": {
    "rsi": 62.7,
@@ -45,12 +45,12 @@
     "al": 0.733,
     "tut": 0.248,
     "sat": 0.019,
-    "hedef": 0.475,
+    "hedef": 0.477,
     "hisse": 58,
     "gorus": 272,
     "kapsam": 0.892,
     "kaynak": "BIST 100 üyeleri",
-    "hedefFiyat": 16987.35
+    "hedefFiyat": 17010.39
    }
   },
   "SPX": {
@@ -63,7 +63,7 @@
     "sat": 0.043,
     "hedef": 0.226,
     "hisse": 503,
-    "gorus": 13636,
+    "gorus": 13627,
     "kapsam": 1,
     "kaynak": "S&P 500 üyeleri",
     "hedefFiyat": 8988.35
@@ -156,15 +156,15 @@
    "teknik": -0.43,
    "fiyat": 19.88,
    "icerik": {
-    "al": 0.82,
+    "al": 0.821,
     "tut": 0.14,
     "sat": 0.039,
-    "hedef": 0.819,
+    "hedef": 0.817,
     "hisse": 22,
     "gorus": 291,
-    "kapsam": 0.522,
+    "kapsam": 0.521,
     "kaynak": "fonun günlük içerik listesi",
-    "hedefFiyat": 36.16
+    "hedefFiyat": 36.12
    }
   },
   "K_QQQM": {
@@ -245,14 +245,14 @@
    }
   },
   "BTCUSD": {
-   "rsi": 52.5,
-   "teknik": 0.112,
-   "fiyat": 50703.22
+   "rsi": 53,
+   "teknik": 0.158,
+   "fiyat": 50878.94
   },
   "XRPUSD": {
-   "rsi": 42,
+   "rsi": 41.7,
    "teknik": -0.309,
-   "fiyat": 0.76511
+   "fiyat": 0.76387
   }
  }
 }
