@@ -1,5 +1,5 @@
 {
- "guncelleme": "2027-01-01T07:15:41.015Z",
+ "guncelleme": "2027-01-01T07:25:17.358Z",
  "seriler": {
   "TGT": {
    "ad": "GARANTİ PORTFÖY KISA VADELİ BORÇLANMA ARAÇLARI FONU",
@@ -22,7 +22,8 @@
    "ilk": "2021-10-18",
    "son": "2026-12-31",
    "deger": 2.065609,
-   "adet": 1311
+   "adet": 1311,
+   "hata": "tefas:YLB → fetch failed"
   },
   "YFBL7": {
    "ad": "YAPI KREDİ PORTFÖY İKİNCİ PARA PİYASASI (TL) FONU",
@@ -32,8 +33,7 @@
    "ilk": "2022-07-04",
    "son": "2026-12-31",
    "deger": 5.009148,
-   "adet": 1131,
-   "hata": "tefas:YVD → fetch failed"
+   "adet": 1131
   },
   "USDTRY": {
    "ad": "Dolar/TL",
@@ -142,7 +142,7 @@
    "kaynak": "tv:BITSTAMP:BTCUSD",
    "ilk": "2014-10-22",
    "son": "2027-01-01",
-   "deger": 49305.02,
+   "deger": 49275.14,
    "adet": 4452
   },
   "XRPUSD": {
@@ -152,7 +152,7 @@
    "kaynak": "tv:BITSTAMP:XRPUSD",
    "ilk": "2014-09-28",
    "son": "2027-01-01",
-   "deger": 0.74116,
+   "deger": 0.74099,
    "adet": 4452
   },
   "SILVER": {
